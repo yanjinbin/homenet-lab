@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="bage-hk（BAGE CLOUD LLC · AS63150）全维度质量体检报告：IPQuality、NetQuality 双栈、TcpQuality --all 单线程测速与国际互联、HardwareQuality 硬件基准与 Geekbench 5 实测汇总。">
+<title>bage-hk 综合质量体检报告 · IP / 网络 / TCP / 硬件</title>
+<style>
+:root{
+  color-scheme: only dark;
+  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2333;--bg-card:#141721;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
+  --text:#e8eaf0;--text2:#9aa0b4;--text3:#687089;
+  --blue:#4f8ef7;--green:#3dd68c;--amber:#f5a623;--red:#f06060;--purple:#c084fc;--cyan:#39c6dc;
+  --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.72;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:#c9d1d9}
+
+nav{position:sticky;top:0;z-index:100;height:52px;padding:0 24px;display:flex;align-items:center;gap:14px;background:rgba(15,17,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-home{font-size:12px;font-weight:650;color:#fff;text-decoration:none;padding:5px 12px;background:var(--blue);border-radius:6px;white-space:nowrap}
+.nav-home:hover{text-decoration:none;filter:brightness(1.08)}
+.nav-title{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-title span{color:var(--green)}
+.nav-links{margin-left:auto;display:flex;height:52px;overflow-x:auto}
+.nav-links a{display:flex;align-items:center;padding:0 12px;border-bottom:2px solid transparent;color:var(--text2);font-size:12px;text-decoration:none;white-space:nowrap}
+.nav-links a:hover{color:var(--text);border-bottom-color:var(--green)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+.hero{padding:52px 0 28px}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.hero h1{font-size:clamp(26px,4.5vw,40px);line-height:1.2;letter-spacing:-.025em;margin-bottom:14px}
+.hero p{max-width:880px;color:var(--text2);font-size:14px;line-height:1.8}
+
+.meta-bar{margin:20px 0 0;padding:16px 18px;border:1px solid var(--border2);border-left:3px solid var(--green);border-radius:0 10px 10px 0;background:rgba(61,214,140,.05);font-size:12.5px;color:var(--text2);line-height:1.85}
+.meta-bar strong{color:var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:rgba(255,255,255,.03)}
+.chip::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.green{color:#86efac;border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.1)}
+.chip.blue{color:#9cc2ff;border-color:rgba(79,142,247,.45);background:rgba(79,142,247,.1)}
+.chip.amber{color:#ffcf8b;border-color:rgba(245,166,35,.45);background:rgba(245,166,35,.1)}
+.chip.purple{color:#ddb6ff;border-color:rgba(192,132,252,.45);background:rgba(192,132,252,.1)}
+
+.report-links{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+.report-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font:600 12px var(--sans);transition:border-color .18s,background .18s}
+.report-btn:hover{border-color:var(--blue);background:rgba(79,142,247,.12);text-decoration:none}
+.report-btn .tag-mini{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:rgba(79,142,247,.18);color:#9cc2ff}
+.report-btn .tag-mini.green{background:rgba(61,214,140,.18);color:#86efac}
+.report-btn .tag-mini.amber{background:rgba(245,166,35,.18);color:#ffcf8b}
+.report-btn .tag-mini.purple{background:rgba(192,132,252,.18);color:#ddb6ff}
+
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0 46px}
+.verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.verdict-card.green{border-color:rgba(61,214,140,.38);background:linear-gradient(160deg,rgba(61,214,140,.09),transparent 75%),var(--bg2)}
+.verdict-card.blue{border-color:rgba(79,142,247,.38);background:linear-gradient(160deg,rgba(79,142,247,.09),transparent 75%),var(--bg2)}
+.verdict-card.amber{border-color:rgba(245,166,35,.38);background:linear-gradient(160deg,rgba(245,166,35,.09),transparent 75%),var(--bg2)}
+.verdict-card.purple{border-color:rgba(192,132,252,.38);background:linear-gradient(160deg,rgba(192,132,252,.09),transparent 75%),var(--bg2)}
+.verdict-label{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.verdict-card.green .verdict-label{color:#86efac}
+.verdict-card.blue .verdict-label{color:#9cc2ff}
+.verdict-card.amber .verdict-label{color:#ffcf8b}
+.verdict-card.purple .verdict-label{color:#ddb6ff}
+.verdict-value{font-size:19px;font-weight:750;line-height:1.3;margin-bottom:6px}
+.verdict-desc{font-size:12px;color:var(--text2);line-height:1.65}
+
+section{min-width:0;margin-bottom:58px;scroll-margin-top:72px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-wrap:wrap}
+.section-head h2{font-size:20px;line-height:1.3}
+.section-kicker{font:10px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:18px}
+.panel-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.panel-card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel-card p{font-size:13px;color:var(--text2);margin-bottom:12px}
+
+.metric-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.metric-row:last-child{border-bottom:none}
+.metric-name{color:var(--text2)}
+.metric-val{font-family:var(--mono);font-weight:600;text-align:right}
+
+.table-wrap{overflow:auto;max-inline-size:100%;max-block-size:min(540px,78vh);border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-bottom:16px;container-type:inline-size}
+.table-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+caption{caption-side:top;text-align:left;padding:12px 14px 8px;font:650 12px var(--mono);color:var(--text2);background:var(--bg2);border-bottom:1px solid var(--border)}
+thead th{position:sticky;inset-block-start:0;z-index:2;background:#1b202c;color:var(--text2);font-weight:650;font-size:12px;letter-spacing:.03em;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
+tbody th,tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tbody th{position:sticky;inset-inline-start:0;z-index:1;background:var(--bg2);font-weight:650;color:var(--text)}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+tbody tr:hover th,tbody tr:hover td{background:#1d2230}
+.num{font-family:var(--mono)}
+.good{color:var(--green);font-weight:650}
+.warn{color:var(--amber);font-weight:650}
+.bad{color:var(--red);font-weight:650}
+.muted{color:var(--text3)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font:700 11px var(--mono);white-space:nowrap}
+.badge.green{background:rgba(61,214,140,.12);color:var(--green);border:1px solid rgba(61,214,140,.3)}
+.badge.blue{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
+.badge.amber{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+.badge.red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.3)}
+.badge.purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.3)}
+.badge.gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+
+.quote-box{margin:16px 0;padding:15px 18px;border-left:4px solid var(--blue);background:rgba(79,142,247,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
+.quote-box strong{color:var(--text)}
+.quote-box.warn{border-left-color:var(--amber);background:rgba(245,166,35,.06)}
+.quote-box.green{border-left-color:var(--green);background:rgba(61,214,140,.06)}
+
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.rec-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.rec-box.green{border-color:rgba(61,214,140,.35);background:linear-gradient(180deg,rgba(61,214,140,.06),transparent 80%),var(--bg2)}
+.rec-box.amber{border-color:rgba(245,166,35,.35);background:linear-gradient(180deg,rgba(245,166,35,.06),transparent 80%),var(--bg2)}
+.rec-box h3{font-size:15px;margin-bottom:10px}
+.rec-box ul{padding-left:18px;color:var(--text2);font-size:13px}
+.rec-box li{margin-bottom:6px}
+
+footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;color:var(--text3);font-size:12px}
+
+@media (max-width:640px){
+  nav{padding:0 14px}
+  .wrap{padding:0 14px 64px}
+  .hero{padding:36px 0 22px}
+}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-home" href="/">← 首页</a>
+  <div class="nav-title">bage-hk <span>综合质量体检报告</span></div>
+  <div class="nav-links">
+    <a href="#overview">总览</a>
+    <a href="#ip">IPQuality</a>
+    <a href="#net">NetQuality</a>
+    <a href="#tcp">TcpQuality</a>
+    <a href="#hw">HardwareQuality</a>
+    <a href="#advice">使用建议</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero" id="overview">
+    <div class="eyebrow">VPS QUALITY BENCHMARK · 2026-12-15 CST</div>
+    <h1>bage-hk 综合质量体检报告</h1>
+    <p>
+      对 <code>bage-hk</code>（香港节点 · <code>AS63150 BAGE CLOUD LLC</code> · KVM 1C / 961MB / 20G · Debian 12）按顺序串行执行四套基准脚本：
+      <strong>IPQuality</strong>、<strong>NetQuality</strong>（双栈）、<strong>TcpQuality --all</strong> 与 <strong>HardwareQuality</strong>，避免并发抢占带宽与 CPU 导致失真。
+    </p>
+
+    <div class="meta-bar">
+      <strong>测试环境与口径：</strong>
+      主机 <code>VM-NC8J49W0</code>（<code>Debian 12 bookworm</code> / 内核 <code>6.1.0-57-amd64</code>），TCP 拥塞控制 <code>bbr</code> + 队列调度 <code>fq</code>，
+      测试时间 <code>2026-12-15 22:49 – 23:56 CST</code>（中国晚高峰时段），四项脚本依次串行运行。
+      <div class="legend">
+        <span class="chip green">IPv4 103.219.*.* · 原生IP</span>
+        <span class="chip blue">IPv6 2a14:4900:2208::* · 原生IP</span>
+        <span class="chip amber">EPYC 7663 1C · 961MB RAM</span>
+        <span class="chip purple">HQ 18690 · Top 1.6%</span>
+      </div>
+    </div>
+
+    <div class="report-links">
+      <a class="report-btn" href="https://Report.Check.Place/ip/21A9HE56O.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP</span>IPQuality 双栈原图 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/net/3CSVQMLIT.svg" target="_blank" rel="noopener"><span class="tag-mini blue">NET v4</span>NetQuality IPv4 原图 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/net/4OQCJ3NMC.svg" target="_blank" rel="noopener"><span class="tag-mini blue">NET v6</span>NetQuality IPv6 原图 ↗</a>
+      <a class="report-btn" href="https://tcpquality.ibsgss.uk/r/I5ZlUtJtwa" target="_blank" rel="noopener"><span class="tag-mini amber">TCP</span>TcpQuality --all 在线报告 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/hardware/37WS5XYC2.svg" target="_blank" rel="noopener"><span class="tag-mini purple">HW</span>HardwareQuality 原图 ↗</a>
+      <a class="report-btn" href="https://browser.geekbench.com/v5/cpu/24912944" target="_blank" rel="noopener"><span class="tag-mini purple">GB5</span>Geekbench 5 详情 ↗</a>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <div class="verdict-card green">
+      <div class="verdict-label">IP 质量与解锁</div>
+      <div class="verdict-value">双栈原生 · 低风险家宽识别</div>
+      <div class="verdict-desc">IPinfo / ipregistry 均标记为家宽，IPv4 黑名单 0；YouTube(HK 原生)、Netflix/Disney+(HK DNS)、TikTok/ChatGPT(SG DNS) 全解锁。</div>
+    </div>
+    <div class="verdict-card blue">
+      <div class="verdict-label">国际互联与带宽</div>
+      <div class="verdict-value">Apple 单线程 ~940 Mbps</div>
+      <div class="verdict-desc">Apple IPv4 938 Mbps / IPv6 942 Mbps（0% 重传）；香港 0–1ms ~960 Mbps、新加坡 33–38ms ~580 Mbps、东京 48–51ms ~450 Mbps。</div>
+    </div>
+    <div class="verdict-card amber">
+      <div class="verdict-label">大陆直连表现（晚高峰）</div>
+      <div class="verdict-value">v4 绕路丢包 · v6 移动直连</div>
+      <div class="verdict-desc">IPv4 晚高峰三网高延迟/高重传（仅广东移动回程 80 Mbps）；IPv6 移动走 NTT→CMI 粤 25ms / 沪 35ms / 京 36ms，深圳移动回程 142.8 Mbps。</div>
+    </div>
+    <div class="verdict-card purple">
+      <div class="verdict-label">硬件性能</div>
+      <div class="verdict-value">HQ 18690（前 1.6%）</div>
+      <div class="verdict-desc">AMD EPYC 7663 1C（GB5 671 / Sysbench 2788），内存读 36.7 GB/s，顺序盘速 2.2 GB/s，轻量落地/转发性能充裕。</div>
+    </div>
+  </div>
+
+  <!-- 1. IPQuality -->
+  <section id="ip">
+    <div class="section-head">
+      <h2>一、IPQuality 双栈体检</h2>
+      <span class="section-kicker">xykt/IPQuality · v2026-12-12 · <a href="https://Report.Check.Place/ip/21A9HE56O.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>IPv4 · <code>103.219.*.*</code> <span class="badge green">原生 IP</span></h3>
+        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS63150 · BAGE CLOUD LLC</span></div>
+        <div class="metric-row"><span class="metric-name">注册地 / 使用地</span><span class="metric-val">[HK] 香港（MaxMind 坐标偏 LA）</span></div>
+        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">IPinfo/ipregistry 家宽 · ipapi/IP2L 机房</span></div>
+        <div class="metric-row"><span class="metric-name">风险评分</span><span class="metric-val good">IP2L 3 / Scamalytics 9 / ipapi 0.39%（低）</span></div>
+        <div class="metric-row"><span class="metric-name">风险因子（8 库）</span><span class="metric-val good">代理/Tor/VPN/滥用/机器人 全部为否</span></div>
+        <div class="metric-row"><span class="metric-name">黑名单库（423 有效）</span><span class="metric-val good">正常 422 · 已标记 1 · 黑名单 0</span></div>
+        <div class="metric-row"><span class="metric-name">25 端口出站</span><span class="metric-val muted">阻断（远端不可达）</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>IPv6 · <code>2a14:4900:2208::*</code> <span class="badge green">原生 IP</span></h3>
+        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS63150 · BAGE CLOUD LLC</span></div>
+        <div class="metric-row"><span class="metric-name">注册地 / 使用地</span><span class="metric-val">[HK] 香港 · Asia/Hong_Kong</span></div>
+        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">IPinfo/ipregistry 家宽 · ipapi/IP2L 机房</span></div>
+        <div class="metric-row"><span class="metric-name">风险评分</span><span class="metric-val good">IP2L 3 / Scamalytics 9 / ipapi 0.00%（极低）</span></div>
+        <div class="metric-row"><span class="metric-name">风险因子（8 库）</span><span class="metric-val good">代理/Tor/VPN/滥用/机器人 全部为否</span></div>
+        <div class="metric-row"><span class="metric-name">地理数据供给</span><span class="metric-val">geofeed.bagevm.net/geofeed.csv</span></div>
+        <div class="metric-row"><span class="metric-name">25 端口出站</span><span class="metric-val muted">阻断（远端不可达）</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-unlock">
+      <table>
+        <caption id="cap-unlock">流媒体与 AI 服务解锁对照（IPv4 vs IPv6）</caption>
+        <thead>
+          <tr>
+            <th>服务商</th>
+            <th>IPv4 状态</th>
+            <th>IPv4 地区 / 方式</th>
+            <th>IPv6 状态</th>
+            <th>IPv6 地区 / 方式</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th>YouTube</th><td><span class="badge green">解锁</span></td><td>[HK] 原生</td><td><span class="badge green">解锁</span></td><td>[HK] 原生</td></tr>
+          <tr><th>Netflix</th><td><span class="badge green">解锁</span></td><td>[HK] DNS</td><td><span class="badge green">解锁</span></td><td>[HK] DNS</td></tr>
+          <tr><th>Disney+</th><td><span class="badge green">解锁</span></td><td>[HK] DNS</td><td><span class="badge green">解锁</span></td><td>[HK] DNS</td></tr>
+          <tr><th>TikTok</th><td><span class="badge green">解锁</span></td><td>[SG] DNS</td><td><span class="badge green">解锁</span></td><td>[SG] DNS</td></tr>
+          <tr><th>ChatGPT</th><td><span class="badge green">解锁</span></td><td>[SG] DNS</td><td><span class="badge green">解锁</span></td><td>[SG] DNS</td></tr>
+          <tr><th>Amazon Prime Video</th><td><span class="badge green">解锁</span></td><td>[HK] 原生</td><td><span class="badge red">屏蔽</span></td><td>—</td></tr>
+          <tr><th>Reddit</th><td><span class="badge amber">受约束</span></td><td>[HK] 原生</td><td><span class="badge amber">受约束</span></td><td>[HK] 原生</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. NetQuality -->
+  <section id="net">
+    <div class="section-head">
+      <h2>二、NetQuality 双栈网络质量</h2>
+      <span class="section-kicker">xykt/NetQuality · <a href="https://Report.Check.Place/net/3CSVQMLIT.svg" target="_blank" rel="noopener">IPv4 原图 ↗</a> · <a href="https://Report.Check.Place/net/4OQCJ3NMC.svg" target="_blank" rel="noopener">IPv6 原图 ↗</a></span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>本地网络与 BGP 概况</h3>
+        <div class="metric-row"><span class="metric-name">NAT 类型</span><span class="metric-val good">开放网络无 NAT</span></div>
+        <div class="metric-row"><span class="metric-name">拥塞控制 / 队列调度</span><span class="metric-val">bbr / fq</span></div>
+        <div class="metric-row"><span class="metric-name">TCP 缓冲区 (rmem / wmem)</span><span class="metric-val">max 4 MiB / 4 MiB</span></div>
+        <div class="metric-row"><span class="metric-name">IPv4 BGP 注册</span><span class="metric-val">APNIC · AS23470 · /24（活跃 198/256）</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 BGP 注册</span><span class="metric-val">RIPE · AS63150 · /48</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>大陆三网大包延迟 &amp; 回程特征</h3>
+        <div class="metric-row"><span class="metric-name">IPv4 电信 / 联通 / 移动</span><span class="metric-val bad">~300–350ms / 320–550ms / 200–300ms</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 电信 / 联通</span><span class="metric-val warn">~180–450ms / 120–280ms</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 移动（粤 / 沪 / 京）</span><span class="metric-val good">25ms / 35ms / 36ms（全境 ~25–79ms）</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 UDP 回程（NextTrace）</span><span class="metric-val">电信 NTT/Cogent→163 · 联通 NTT→4837 · 移动 NTT→CMI</span></div>
+        <div class="metric-row"><span class="metric-name">国内 Speedtest（IPv4）</span><span class="metric-val bad">6 节点全部 ERROR（晚高峰丢包/超时）</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-net-intl">
+      <table>
+        <caption id="cap-net-intl">NetQuality 国际互联 iPerf3 实测（单位：ms / Mbps）</caption>
+        <thead>
+          <tr>
+            <th>目标节点</th>
+            <th>v4 延迟</th>
+            <th>v4 发送 (重传)</th>
+            <th>v4 接收 (重传)</th>
+            <th>v6 延迟</th>
+            <th>v6 发送 (重传)</th>
+            <th>v6 接收 (重传)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th>香港</th><td class="num good">1ms</td><td class="num good">964 (46k)</td><td class="num good">974 (0)</td><td class="num good">0ms</td><td class="num good">924 (47k)</td><td class="num good">968 (0)</td></tr>
+          <tr><th>新加坡</th><td class="num good">33ms</td><td class="num good">576 (15k)</td><td class="num good">484 (0)</td><td class="num good">38ms</td><td class="num good">581 (6k)</td><td class="num warn">1 (30)</td></tr>
+          <tr><th>东京</th><td class="num good">48ms</td><td class="num good">421 (1k)</td><td class="num warn">0 (34)</td><td class="num good">51ms</td><td class="num good">477 (3k)</td><td class="num warn">0 (43)</td></tr>
+          <tr><th>悉尼</th><td class="num warn">130ms</td><td class="num">187 (0)</td><td class="num">111 (0)</td><td class="num bad">212ms</td><td class="num">53 (1k)</td><td class="num">60 (0)</td></tr>
+          <tr><th>洛杉矶</th><td class="num warn">149ms</td><td class="num">143 (0)</td><td class="num warn">0 (15)</td><td class="num warn">164ms</td><td class="num">135 (1)</td><td class="num warn">0 (21)</td></tr>
+          <tr><th>纽约</th><td class="num warn">189ms</td><td class="num">91 (5)</td><td class="num bad">ERROR</td><td class="num bad">209ms</td><td class="num bad">ERROR</td><td class="num bad">ERROR</td></tr>
+          <tr><th>法兰克福</th><td class="num bad">243ms</td><td class="num">77 (9)</td><td class="num">63 (0)</td><td class="num bad">253ms</td><td class="num">65 (7)</td><td class="num">53 (0)</td></tr>
+          <tr><th>伦敦</th><td class="num bad">335ms</td><td class="num">42 (0)</td><td class="num warn">0 (14)</td><td class="num bad">242ms</td><td class="num">80 (0)</td><td class="num warn">0 (10)</td></tr>
+          <tr><th>阿姆斯特丹</th><td class="num bad">314ms</td><td class="num">125 (0)</td><td class="num">82 (0)</td><td class="num bad">304ms</td><td class="num">109 (0)</td><td class="num">71 (0)</td></tr>
+          <tr><th>圣保罗</th><td class="num bad">318ms</td><td class="num bad">ERROR</td><td class="num bad">ERROR</td><td class="num bad">324ms</td><td class="num bad">ERROR</td><td class="num bad">ERROR</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. TcpQuality -->
+  <section id="tcp">
+    <div class="section-head">
+      <h2>三、TcpQuality --all 深度探测与单线程测速</h2>
+      <span class="section-kicker">ibsgss/TcpQuality · 2026-12-15 23:51 CST · <a href="https://tcpquality.ibsgss.uk/r/I5ZlUtJtwa" target="_blank" rel="noopener">完整在线报告 ↗</a></span>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-tcp-speed">
+      <table>
+        <caption id="cap-tcp-speed">单线程测速结果（决定实际代理体验的核心指标）</caption>
+        <thead>
+          <tr>
+            <th>方向 / 节点</th>
+            <th>协议栈</th>
+            <th>回程 / 下载重传</th>
+            <th>回程 / 下载速度</th>
+            <th>去程 / 上传速度</th>
+            <th>回程 / 下载延迟</th>
+            <th>去程 / 上传延迟</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th>Apple（国际方向）</th><td>IPv4</td><td class="num good">0.00%</td><td class="num good">938.0 Mbps</td><td class="num good">529.7 Mbps</td><td class="num good">88 ms</td><td class="num good">44 ms</td></tr>
+          <tr><th>Apple（国际方向）</th><td>IPv6</td><td class="num good">0.00%</td><td class="num good">941.9 Mbps</td><td class="num good">312.1 Mbps</td><td class="num good">44 ms</td><td class="num good">36 ms</td></tr>
+          <tr><th>深圳移动</th><td>IPv6</td><td class="num warn">13.37%</td><td class="num good">142.8 Mbps</td><td class="num good">73.1 Mbps</td><td class="num bad">271 ms</td><td class="num bad">1568 ms</td></tr>
+          <tr><th>重庆移动</th><td>IPv6</td><td class="num warn">14.85%</td><td class="num warn">7.2 Mbps</td><td class="num bad">1.0 Mbps</td><td class="num good">65 ms</td><td class="num warn">173 ms</td></tr>
+          <tr><th>广东移动</th><td>IPv4</td><td class="num good">0.00%</td><td class="num good">80.0 Mbps</td><td class="num bad">0.1 Mbps</td><td class="num warn">216 ms</td><td class="num bad">650 ms</td></tr>
+          <tr><th>北京电信</th><td>IPv4</td><td class="num warn">2.69%</td><td class="num warn">10.2 Mbps</td><td class="num warn">14.6 Mbps</td><td class="num bad">343 ms</td><td class="num bad">319 ms</td></tr>
+          <tr><th>广东电信</th><td>IPv4</td><td class="num warn">15.12%</td><td class="num bad">0.5 Mbps</td><td class="num warn">24.9 Mbps</td><td class="num bad">340 ms</td><td class="num bad">772 ms</td></tr>
+          <tr><th>上海电信</th><td>IPv4</td><td class="num warn">14.16%</td><td class="num bad">0.6 Mbps</td><td class="num bad">1.4 Mbps</td><td class="num bad">316 ms</td><td class="num bad">756 ms</td></tr>
+          <tr><th>上海移动</th><td>IPv4</td><td class="num warn">18.05%</td><td class="num bad">0.6 Mbps</td><td class="num bad">0.5 Mbps</td><td class="num warn">211 ms</td><td class="num bad">566 ms</td></tr>
+          <tr><th>北京移动</th><td>IPv4</td><td class="num bad">22.82%</td><td class="num bad">0.3 Mbps</td><td class="num bad">0.0 Mbps</td><td class="num bad">879 ms</td><td class="num bad">1229 ms</td></tr>
+          <tr><th>广东联通</th><td>IPv4</td><td class="num warn">2.76%</td><td class="num bad">2.1 Mbps</td><td class="num bad">0.0 Mbps</td><td class="num bad">1176 ms</td><td class="num bad">1184 ms</td></tr>
+          <tr><th>北京 / 上海联通</th><td>IPv4</td><td class="num bad">failed</td><td class="num bad">failed</td><td class="num bad">failed</td><td class="num bad">failed</td><td class="num bad">failed</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>全国 31 省回程统计摘要</h3>
+        <div class="metric-row"><span class="metric-name">IPv4 小包回程（93 节点）</span><span class="metric-val">零丢包 21 · 1-20% 47 · &gt;20% 25</span></div>
+        <div class="metric-row"><span class="metric-name">IPv4 大包回程（93 节点）</span><span class="metric-val">零重传 12 · 1-20% 53 · &gt;20% 28</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 回程（93 节点）</span><span class="metric-val">零丢包 8 · 1-20% 38 · &gt;20% 47</span></div>
+        <div class="metric-row"><span class="metric-name">三网回程线路（TCP &amp; UDP）</span><span class="metric-val">电信 163 · 联通 4837 · 移动 CMI</span></div>
+        <div class="metric-row"><span class="metric-name">CERNET IPv4 / CERNET2 IPv6</span><span class="metric-val good">零丢包各 28/31（HE / HGC / HKIX ~56–105ms）</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>北上广浙代表节点（大包 / IPv6）</h3>
+        <div class="metric-row"><span class="metric-name">浙江 IPv4 大包（电/联/移）</span><span class="metric-val">309ms(8%) / 435ms(4%) / 252ms(0%)</span></div>
+        <div class="metric-row"><span class="metric-name">浙江 IPv6（电/联/移）</span><span class="metric-val">484ms(64%) / 181ms(64%) / <span class="good">52ms</span>(24%)</span></div>
+        <div class="metric-row"><span class="metric-name">广东 IPv6（电/联/移）</span><span class="metric-val">243ms(0%) / 175ms(56%) / <span class="good">53ms</span>(20%)</span></div>
+        <div class="metric-row"><span class="metric-name">上海 IPv6（电/联/移）</span><span class="metric-val">381ms(66%) / 168ms(40%) / <span class="good">55ms</span>(14%)</span></div>
+        <div class="metric-row"><span class="metric-name">北京 IPv6（电/联/移）</span><span class="metric-val">303ms(8%) / 185ms(44%) / <span class="good">51ms</span>(12%)</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-tcp-sites">
+      <table>
+        <caption id="cap-tcp-sites">常用国际服务、CDN 与 Telegram DC 连通性（0% 重传为主）</caption>
+        <thead>
+          <tr>
+            <th>服务 / 节点</th>
+            <th>域名 / IP</th>
+            <th>可达</th>
+            <th>延迟</th>
+            <th>重传</th>
+            <th>备注</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th>jsDelivr / Fastly</th><td>cdn.jsdelivr.net / fastly.dev</td><td class="good">✓</td><td class="num good">15.7 / 19.2 ms</td><td class="num good">0%</td><td>香港本地/亚太边缘极快</td></tr>
+          <tr><th>Reddit / Steam / Discord</th><td>reddit / steampowered / discord</td><td class="good">✓</td><td class="num good">25.9 – 32.1 ms</td><td class="num good">0%</td><td>亚太直连</td></tr>
+          <tr><th>YouTube / Google / Apple</th><td>youtubei / google / icloud</td><td class="good">✓</td><td class="num good">35.7 – 37.8 ms</td><td class="num good">0%</td><td>延迟稳定</td></tr>
+          <tr><th>GitHub / Cloudflare / X</th><td>api.github / cloudflare / x.com</td><td class="good">✓</td><td class="num good">43.3 – 53.9 ms</td><td class="num good">0%</td><td>常用开发/社交服务</td></tr>
+          <tr><th>Telegram DC5（新加坡）</th><td>v4 149.154.171.5 / v6 ::5</td><td class="good">✓</td><td class="num good">46.5 / 36.7 ms</td><td class="num good">0%</td><td>亚洲主力 DC，延迟极低</td></tr>
+          <tr><th>Telegram DC1–DC4</th><td>美欧 DC（v4 / v6）</td><td class="good">✓</td><td class="num warn">188 – 279 ms</td><td class="num">0% (v6 DC1/2 13%)</td><td>跨洋正常</td></tr>
+          <tr><th>ChatGPT / OpenAI / Claude / Netflix API</th><td>TCP 直连探测</td><td class="bad">✕</td><td class="num bad">-1 ms</td><td class="num bad">100%</td><td>香港原生 IP 受限，需依赖 DNS 解锁（IPQuality 已验证 ChatGPT/Netflix 通过 DNS 解锁）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. HardwareQuality -->
+  <section id="hw">
+    <div class="section-head">
+      <h2>四、HardwareQuality 硬件与基准测评</h2>
+      <span class="section-kicker">xykt/HardwareQuality · <a href="https://Report.Check.Place/hardware/37WS5XYC2.svg" target="_blank" rel="noopener">原报告 ↗</a> · <a href="https://browser.geekbench.com/v5/cpu/24912944" target="_blank" rel="noopener">GB5 ↗</a></span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>CPU 与系统规格</h3>
+        <div class="metric-row"><span class="metric-name">虚拟化 / 架构</span><span class="metric-val">KVM · x86_64</span></div>
+        <div class="metric-row"><span class="metric-name">CPU 型号</span><span class="metric-val">AMD EPYC 7663 (1C1T @ 2.0GHz)</span></div>
+        <div class="metric-row"><span class="metric-name">指令集</span><span class="metric-val good">AES-NI ✔ · AVX2 ✔ · BMI1/2 ✔</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench CPU 单线程</span><span class="metric-val good">2788.36</span></div>
+        <div class="metric-row"><span class="metric-name">Geekbench 5</span><span class="metric-val">单核 671 / 多核 649</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>内存与 HQ 综合评分</h3>
+        <div class="metric-row"><span class="metric-name">内存容量</span><span class="metric-val">961 MB（已用 266 MB / 28%）</span></div>
+        <div class="metric-row"><span class="metric-name">超开指标</span><span class="metric-val">气球回收 ✔ · KSM 复用 ✘</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench 内存</span><span class="metric-val good">读 36.7 GB/s · 写 17.5 GB/s · 195ns</span></div>
+        <div class="metric-row"><span class="metric-name">硬盘容量</span><span class="metric-val">20 GB（已用 2.5 GB / 12%）</span></div>
+        <div class="metric-row"><span class="metric-name">HQ 加权总分</span><span class="metric-val good">18690（前 1.6%：CPU 9440 / 内存 7246 / 盘 2004）</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-fio">
+      <table>
+        <caption id="cap-fio">Fio 硬盘性能实测（sda1）</caption>
+        <thead>
+          <tr>
+            <th>测试项</th>
+            <th>RND4K / Q1</th>
+            <th>RND4K / Q32</th>
+            <th>SEQ1M / Q1</th>
+            <th>SEQ1M / Q8</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th>读取</th><td class="num">14.1 MB/s (3.6k IOPS)</td><td class="num">70.5 MB/s (18k IOPS)</td><td class="num good">1306 MB/s (1.3k)</td><td class="num good">2246 MB/s (2.2k)</td></tr>
+          <tr><th>写入</th><td class="num">21.9 MB/s (5.6k IOPS)</td><td class="num">58.3 MB/s (15k IOPS)</td><td class="num good">1305 MB/s (1.3k)</td><td class="num good">2283 MB/s (2.3k)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. Usage Advice -->
+  <section id="advice">
+    <div class="section-head">
+      <h2>五、定位结论与使用建议</h2>
+      <span class="section-kicker">ROUTING &amp; ROLE RECOMMENDATION</span>
+    </div>
+
+    <div class="rec-grid">
+      <div class="rec-box green">
+        <h3>推荐定位：高质量香港落地 / 链式出口</h3>
+        <ul>
+          <li><strong>搭配前置中转（如 CMIN2 / 专线 / 香港或新加坡优质入口）</strong>：充分发挥其 <code>~940 Mbps</code> 国际大带宽、原生低风险 IP 与全套流媒体/AI DNS 解锁优势。</li>
+          <li><strong>AI 与流媒体分流</strong>：YouTube/Netflix/Disney+/TikTok/ChatGPT 均可稳定出站；注意在机器侧保留服务商 DNS 解锁链路（不要绕过本地解锁 DNS）。</li>
+          <li><strong>亚太服务极快</strong>：香港本地 1ms、新加坡 33ms、东京 48ms、Telegram DC5 36–46ms，适合做日常香港出口与亚太游戏/API 落地。</li>
+        </ul>
+      </div>
+
+      <div class="rec-box amber">
+        <h3>避坑与注意事项</h3>
+        <ul>
+          <li><strong>不建议大陆晚高峰 IPv4 直连</strong>：三网 IPv4 回程普通 163/4837/CMI 绕路明显、晚高峰重传高（单线程多为 0.3–10 Mbps，联通甚至超时）。</li>
+          <li><strong>移动宽带可备选 IPv6 直连</strong>：移动 IPv6 走 <code>NTT → CMI</code>，浙江/广东/上海/北京延迟仅 25–55ms，深圳移动实测回程可达 142.8 Mbps，但晚高峰仍有 12%–24% 丢包。</li>
+          <li><strong>961MB 内存注意控制并发</strong>：EPYC 7663 单核加密性能足够跑 sing-box/mihomo，但无 Swap，建议控制连接数与规则集内存占用。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quote-box">
+      <strong>一句话总结：</strong><code>bage-hk</code> 是一台<strong>硬件扎实（EPYC 7663 / Top 1.6%）、IP 干净（双栈原生 + 家宽识别 + 流媒体/AI 解锁）、国际出口接近跑满 G 口（940 Mbps）</strong>的标准香港优质落地机；短板在于晚高峰大陆直连路线非优化，配合优质前置入口做链式代理体验最佳。
+    </div>
+  </section>
+
+  <footer>
+    <p>bage-hk 综合质量体检报告 · 实测数据采集于 2026-12-15 CST · NanoPi R5C Gateway Lab</p>
+  </footer>
+</div>
+</body>
+</html>

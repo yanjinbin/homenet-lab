@@ -5,6 +5,14 @@ const withBase = (path) => `${basePath}${path}`
 
 const docs = [
   {
+    title: 'bage-hk 综合质量体检报告',
+    subtitle: 'IPQuality · NetQuality 双栈 · TcpQuality --all · HardwareQuality',
+    desc: 'AS63150 BAGE CLOUD 香港节点四合一串行实测：双栈原生低风险家宽 IP、流媒体/AI 全解锁、Apple 国际单线程 ~940 Mbps、晚高峰大陆直连与 IPv6 移动 CMI 表现，以及 EPYC 7663（HQ 18690 / Top 1.6%）硬件基准',
+    href: '/bage-hk-quality-report.html',
+    tag: '实测',
+    tagColor: '#3dd68c',
+  },
+  {
     title: 'R5C 出境线路实测 · USA / NL 去回程对照',
     subtitle: 'CMIN2 双向对称 vs v4 阻断 + v6 绕行',
     desc: '从家里 R5C（移动浙江 PPPoE）分别到 VPS.Taxi.USA 与 V.PS：双向 traceroute/mtr、逐跳 AS 标注、延迟与丢包、8 个节点可用性，判定是否绕路，并给出 CMIN2 与普通 CMI 的 AS 判定口径',
