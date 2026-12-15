@@ -280,6 +280,41 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
       </div>
     </div>
 
+    <div class="quote-box">
+      <strong>线路核查（非 Lumen、非纯 PCCW）：</strong>结合 RIPEstat BGP 全局视图与本机 <code>nexttrace</code> 实测，<code>bage-hk</code> 属于 <strong>FDCservers (AS30058) + Hytron (AS17433)</strong> 混合国际 BGP，并非 Lumen (AS3356) 或纯 PCCW (AS3491) 专线。
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-bgp-upstream">
+      <table>
+        <caption id="cap-bgp-upstream">BGP 上游与实际出站承载线路核查（RIPEstat + NextTrace 实测）</caption>
+        <thead>
+          <tr>
+            <th>协议栈</th>
+            <th>直连上游（1st Hop）</th>
+            <th>二跳主力 Tier-1</th>
+            <th>Lumen / PCCW 占比</th>
+            <th>本机出站实测路径特征</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>IPv4</th>
+            <td class="num">AS30058 FDCservers (251)<br>AS17433 Hytron (58)</td>
+            <td>GTT (AS5580 · 158)、Tata (AS6453 · 86)、HE (AS6939 · 42)、Cogent (AS174)</td>
+            <td><span class="badge gray">Lumen AS3356 仅 4 条</span></td>
+            <td>广东电信经 <strong>Cogent</strong> 绕美（310–340ms）；广东移动经 <strong>Tata</strong> 绕日（210–270ms）；<code>1.1.1.1</code> 香港本地直连 AS13335</td>
+          </tr>
+          <tr>
+            <th>IPv6</th>
+            <td class="num">AS17433 Hytron (163)<br>AS30058 FDCservers (157)</td>
+            <td>NTT (AS2914 · 141)、HE (AS6939 · 133)</td>
+            <td><span class="badge gray">PCCW AS3491 仅 17 条</span></td>
+            <td>移动 <strong>NTT → CMI</strong> 香港直连（25–55ms）；联通 NTT → 4837；电信 NTT / Cogent → 163</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-net-intl">
       <table>
         <caption id="cap-net-intl">NetQuality 国际互联 iPerf3 实测（单位：ms / Mbps）</caption>
