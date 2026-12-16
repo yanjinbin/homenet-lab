@@ -5,12 +5,28 @@ const withBase = (path) => `${basePath}${path}`
 
 const docs = [
   {
+    title: 'vps.taxi 综合质量体检报告',
+    subtitle: 'IPQuality · NetQuality 双栈 · TcpQuality --all · HardwareQuality',
+    desc: 'AS149513 Vertex Connectivity 洛杉矶 LA 512M 四合一串行实测：IPv4 电信/联通 9929 + 移动 CMIN2、IPv6 全三网 93/93 零丢包 9929、单线程跑满 240 Mbps（0% 重传），ChatGPT / Claude / Google 2–3ms 极速直连',
+    href: '/vps-taxi-quality-report.html',
+    tag: '实测',
+    tagColor: '#3dd68c',
+  },
+  {
     title: 'bage-hk 综合质量体检报告',
     subtitle: 'IPQuality · NetQuality 双栈 · TcpQuality --all · HardwareQuality',
     desc: 'AS63150 BAGE CLOUD 香港节点四合一串行实测：双栈原生低风险家宽 IP、流媒体/AI 全解锁、Apple 国际单线程 ~940 Mbps、晚高峰大陆直连与 IPv6 移动 CMI 表现，以及 EPYC 7663（HQ 18690 / Top 1.6%）硬件基准',
     href: '/bage-hk-quality-report.html',
     tag: '实测',
     tagColor: '#3dd68c',
+  },
+  {
+    title: 'v.ps · VPS.Taxi · PEER739 · PEER1237 四组线路专项',
+    subtitle: 'v4 / v6 直连 · MTR · NextTrace · NodeSeek 长测口径对账',
+    desc: '逐组拆解 v.ps、VPS.Taxi、PEER739 与 PEER1237：v.ps v4 走 CMIN2 法兰克福，v6 绕 CMI/HE 且 16.7% 丢包；VPS.Taxi 双栈 CMIN2；PEER739 绕路丢包；PEER1237 仅在源配置且 Reality 端口未连通',
+    href: '/r5c-route-quality-20261212.html',
+    tag: '诊断',
+    tagColor: '#4f8ef7',
   },
   {
     title: 'R5C 出境线路实测 · USA / NL 去回程对照',
