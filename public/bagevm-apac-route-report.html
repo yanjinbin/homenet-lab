@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="BAGE CLOUD 亚太 6 节点（HK/JP/SG 轻量版与标准版）浙江移动双栈回程 Looking Glass NextTrace 实测对比报告与选型结论。">
+<title>BAGEVM 亚太 6 节点双栈回程实测对比报告</title>
+<style>
+:root{
+  color-scheme: only dark;
+  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2333;--bg-card:#141721;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
+  --text:#e8eaf0;--text2:#9aa0b4;--text3:#687089;
+  --blue:#4f8ef7;--green:#3dd68c;--amber:#f5a623;--red:#f06060;--purple:#c084fc;
+  --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.72;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:#c9d1d9}
+nav{position:sticky;top:0;z-index:100;height:52px;padding:0 24px;display:flex;align-items:center;gap:14px;background:rgba(15,17,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-home{font-size:12px;font-weight:650;color:#fff;padding:5px 12px;background:var(--blue);border-radius:6px;white-space:nowrap}
+.nav-home:hover{text-decoration:none;filter:brightness(1.08)}
+.nav-title{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-title span{color:var(--green)}
+.nav-links{margin-left:auto;display:flex;height:52px;overflow-x:auto}
+.nav-links a{display:flex;align-items:center;padding:0 12px;border-bottom:2px solid transparent;color:var(--text2);font-size:12px;white-space:nowrap}
+.nav-links a:hover{color:var(--text);border-bottom-color:var(--green);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+.hero{padding:52px 0 28px}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.hero h1{font-size:clamp(26px,4.5vw,40px);line-height:1.2;letter-spacing:-.025em;margin-bottom:14px}
+.hero p{max-width:880px;color:var(--text2);font-size:14px;line-height:1.8}
+.meta-bar{margin:20px 0 0;padding:16px 18px;border:1px solid var(--border2);border-left:3px solid var(--green);border-radius:0 10px 10px 0;background:rgba(61,214,140,.05);font-size:12.5px;color:var(--text2);line-height:1.85}
+.meta-bar strong{color:var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:rgba(255,255,255,.03)}
+.chip::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.green{color:#86efac;border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.1)}
+.chip.blue{color:#9cc2ff;border-color:rgba(79,142,247,.45);background:rgba(79,142,247,.1)}
+.chip.amber{color:#ffcf8b;border-color:rgba(245,166,35,.45);background:rgba(245,166,35,.1)}
+.chip.red{color:#fca5a5;border-color:rgba(240,96,96,.45);background:rgba(240,96,96,.1)}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0 46px}
+.verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.verdict-card.green{border-color:rgba(61,214,140,.38);background:linear-gradient(160deg,rgba(61,214,140,.09),transparent 75%),var(--bg2)}
+.verdict-card.blue{border-color:rgba(79,142,247,.38);background:linear-gradient(160deg,rgba(79,142,247,.09),transparent 75%),var(--bg2)}
+.verdict-card.amber{border-color:rgba(245,166,35,.38);background:linear-gradient(160deg,rgba(245,166,35,.09),transparent 75%),var(--bg2)}
+.verdict-card.red{border-color:rgba(240,96,96,.38);background:linear-gradient(160deg,rgba(240,96,96,.09),transparent 75%),var(--bg2)}
+.verdict-label{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.verdict-card.green .verdict-label{color:#86efac}
+.verdict-card.blue .verdict-label{color:#9cc2ff}
+.verdict-card.amber .verdict-label{color:#ffcf8b}
+.verdict-card.red .verdict-label{color:#fca5a5}
+.verdict-value{font-size:19px;font-weight:750;line-height:1.3;margin-bottom:6px}
+.verdict-desc{font-size:12px;color:var(--text2);line-height:1.65}
+section{min-width:0;margin-bottom:52px;scroll-margin-top:72px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-wrap:wrap}
+.section-head h2{font-size:20px;line-height:1.3}
+.section-kicker{font:10px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.table-wrap{overflow:auto;max-inline-size:100%;border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-bottom:16px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+caption{caption-side:top;text-align:left;padding:12px 14px 8px;font:650 12px var(--mono);color:var(--text2);background:var(--bg2);border-bottom:1px solid var(--border)}
+thead th{background:#1b202c;color:var(--text2);font-weight:650;font-size:12px;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
+tbody th,tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tbody th{font-weight:650;color:var(--text);background:var(--bg2)}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+tbody tr:hover th,tbody tr:hover td{background:#1d2230}
+.num{font-family:var(--mono)}
+.good{color:var(--green);font-weight:650}
+.warn{color:var(--amber);font-weight:650}
+.bad{color:var(--red);font-weight:650}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font:700 11px var(--mono);white-space:nowrap}
+.badge.green{background:rgba(61,214,140,.12);color:var(--green);border:1px solid rgba(61,214,140,.3)}
+.badge.blue{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
+.badge.amber{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+.badge.red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.3)}
+.hop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px}
+.hop-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px}
+.hop-card h3{font-size:14.5px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hop-pre{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font:11.5px/1.65 var(--mono);color:#c9d1d9;overflow-x:auto}
+.quote-box{margin:16px 0;padding:15px 18px;border-left:4px solid var(--green);background:rgba(61,214,140,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
+.quote-box strong{color:var(--text)}
+footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-home" href="./">← 文档首页</a>
+  <div class="nav-title"><span>BAGEVM</span> 亚太 6 节点双栈回程实测对比</div>
+  <div class="nav-links">
+    <a href="#summary">总表对比</a>
+    <a href="#traces">关键逐跳</a>
+    <a href="#decision">选型结论</a>
+    <a href="./bage-hk-quality-report.html">bage-hk 详细体检</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="eyebrow">BAGE CLOUD (AS63150) · LOOKING GLASS NEXTTRACE · ZHEJIANG CHINA MOBILE</div>
+    <h1>BAGEVM 亚太 6 节点双栈回程实测对比</h1>
+    <p>通过 BAGE 官方 Looking Glass（<code>hkb</code> / <code>hka</code> / <code>jpa</code> / <code>jpb</code> / <code>sga</code> / <code>sgb</code>）对浙江移动家宽（IPv4 <code>112.10.225.220</code> · IPv6 <code>2409:8a28:6f7:44a3:f077:ad58:8875:2189</code>）逐一执行 <code>nexttrace -eM</code> 与 <code>nexttrace -eM -6</code>，验证各地区是否真走 <code>AS3356 Lumen → CMI</code>。</p>
+    <div class="meta-bar">
+      <strong>测试时间：</strong>2026-12-17 03:18–03:29 CST（非晚高峰基准路由识别）<br>
+      <strong>测试目标：</strong>浙江杭州移动家宽（AS56041）IPv4 + IPv6 双栈 · 同时附带 R5C 本地直连 <code>jpb</code> Ping 验证（IPv4 <code>42.8ms / 0%</code>，IPv6 <code>61.6ms / 0%</code>）
+      <div class="legend">
+        <span class="chip green">jpb 日本标准版双栈最优 (40ms / 61ms)</span>
+        <span class="chip blue">sgb 新加坡标准版双栈 Lumen (85ms / 69ms)</span>
+        <span class="chip amber">hkb 香港轻量版仅 v6 优 (35.5ms)</span>
+        <span class="chip red">hka 香港标准版双栈绕路 (182ms / 238ms)</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <div class="verdict-card green">
+      <div class="verdict-label">双栈综合第一</div>
+      <div class="verdict-value">jpb 日本标准版 ($3.99)</div>
+      <div class="verdict-desc">IPv4 走 Lumen 东京直交 CMI 飞上海到杭州仅 <strong>40 ms</strong>；IPv6 走 GSL → Lumen 香港 → CMI 上海 <strong>61 ms</strong>，双栈全线领先。</div>
+    </div>
+    <div class="verdict-card blue">
+      <div class="verdict-label">新加坡备选</div>
+      <div class="verdict-value">sgb 新加坡标准版 ($3.99)</div>
+      <div class="verdict-desc">双栈均走真 Lumen 香港 → CMI 上海，IPv6 <strong>69 ms</strong> 甚至快于 IPv4 <strong>85 ms</strong>，适合强需求新加坡落地。</div>
+    </div>
+    <div class="verdict-card amber">
+      <div class="verdict-label">已持有机型</div>
+      <div class="verdict-value">hkb 香港轻量版 ($2.99)</div>
+      <div class="verdict-desc">IPv4 走 Tata 绕路 <strong>266 ms</strong>，但 IPv6 走 NTT 香港 → CMI 直回浙江仅 <strong>35.5 ms</strong>（4TB 流量，性价比高于 hka）。</div>
+    </div>
+    <div class="verdict-card red">
+      <div class="verdict-label">明确避坑</div>
+      <div class="verdict-value">hka 香港标准版 ($3.99)</div>
+      <div class="verdict-desc">虽经 Lumen 香港交接 CMI，但后续绕路严重：IPv4 <strong>182 ms</strong>、IPv6 <strong>238 ms</strong>，且流量比 hkb 少一半。</div>
+    </div>
+  </div>
+
+  <section id="summary">
+    <div class="section-head">
+      <h2>1. 亚太 6 节点双栈回程总表（到浙江杭州移动）</h2>
+      <span class="section-kicker">ALL 6 APAC NODES · IPV4 + IPV6</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <caption>BAGE CLOUD Looking Glass NextTrace 实测汇总</caption>
+        <thead>
+          <tr>
+            <th>节点</th>
+            <th>套餐参考价 / 流量</th>
+            <th>IPv4 回程路径</th>
+            <th>IPv4 延迟</th>
+            <th>IPv6 回程路径</th>
+            <th>IPv6 延迟</th>
+            <th>评级</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>jpb · 日本标准版</th>
+            <td class="num">$3.99 / 2TB</td>
+            <td>Lumen 东京 → CMI 东京 → 上海</td>
+            <td class="num good">40.0 ms</td>
+            <td>GSL → Lumen 香港 → CMI 上海</td>
+            <td class="num good">60.8 ms</td>
+            <td><span class="badge green">最优推荐</span></td>
+          </tr>
+          <tr>
+            <th>sgb · 新加坡标准版</th>
+            <td class="num">$3.99 / 2TB</td>
+            <td>Lumen 香港 → CMI 香港 → 上海</td>
+            <td class="num">85.2 ms</td>
+            <td>GSL → Lumen 香港 → CMI 上海</td>
+            <td class="num good">68.9 ms</td>
+            <td><span class="badge blue">新加坡优选</span></td>
+          </tr>
+          <tr>
+            <th>hkb · 香港轻量版</th>
+            <td class="num">$2.99 / 4TB</td>
+            <td>Tata 香港 → CMI 香港（绕路）</td>
+            <td class="num bad">266.5 ms</td>
+            <td>FDC → NTT 香港 → CMI 上海</td>
+            <td class="num good">35.5 ms</td>
+            <td><span class="badge amber">仅 v6 可用</span></td>
+          </tr>
+          <tr>
+            <th>sga · 新加坡轻量版</th>
+            <td class="num">$3.99 / 缺货</td>
+            <td>GSL → Lumen 香港 → CMI 上海</td>
+            <td class="num">88.0 ms</td>
+            <td>GSL → Lumen 香港 → CMI 上海</td>
+            <td class="num good">66.5 ms</td>
+            <td><span class="badge amber">缺货</span></td>
+          </tr>
+          <tr>
+            <th>jpa · 日本轻量版</th>
+            <td class="num">旧套餐 / 缺货</td>
+            <td>GSL → Lumen 东京 → CMI 上海</td>
+            <td class="num good">39.2 ms</td>
+            <td>GSL → Lumen 香港 → CMI 上海</td>
+            <td class="num warn">112.9 ms</td>
+            <td><span class="badge amber">v6 偏慢</span></td>
+          </tr>
+          <tr>
+            <th>hka · 香港标准版</th>
+            <td class="num">$3.99 / 2TB</td>
+            <td>Lumen 香港 → CMI（绕路）</td>
+            <td class="num bad">182.5 ms</td>
+            <td>Lumen 香港 → CMI（绕路）</td>
+            <td class="num bad">238.1 ms</td>
+            <td><span class="badge red">避坑</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="traces">
+    <div class="section-head">
+      <h2>2. 关键节点逐跳路由对比</h2>
+      <span class="section-kicker">NEXTTRACE HOP EVIDENCE</span>
+    </div>
+
+    <div class="hop-grid">
+      <div class="hop-card">
+        <h3>jpb 日本标准版 · IPv4（40 ms 东京直飞上海） <span class="badge green">最优</span></h3>
+        <pre class="hop-pre">1   178.239.124.1   AS63150  东京 bage.dev      0.56 ms
+6   4.68.38.226     AS3356   东京 lumen.com     1.68 ms
+7   223.120.2.245   AS58453  东京 CMI-INT       1.63 ms
+8   223.120.22.130  AS58453  上海 CMI-INT      31.34 ms
+10  221.183.89.69   AS9808   上海 CMNET        32.97 ms
+13  120.199.254.154 AS56041  浙江杭州移动       40.04 ms</pre>
+      </div>
+
+      <div class="hop-card">
+        <h3>sgb 新加坡标准版 · IPv6（69 ms 经香港 Lumen） <span class="badge blue">次选</span></h3>
+        <pre class="hop-pre">1   2a14:7dc0:202::1        AS63150 新加坡 bage   1.00 ms
+9   2001:1900:2100:31::4015 AS3356  香港 lumen   31.60 ms
+11  2402:4f00:100::255      AS58453 香港 CMI     34.47 ms
+12  2402:4f00:100::87e      AS58453 上海 CMI     61.78 ms
+17  2409:8028:10:2::7553    AS56041 浙江移动      68.87 ms</pre>
+      </div>
+
+      <div class="hop-card">
+        <h3>hkb 香港轻量版 · IPv6（35.5 ms NTT → CMI） <span class="badge amber">已购</span></h3>
+        <pre class="hop-pre">3   2001:49f0:d10e:3::1     AS30058 香港 FDC      0.86 ms
+7   2001:218:6000:5000::236 AS2914  香港 NTT      2.82 ms
+8   2402:4f00:100::215      AS58453 香港 CMI      2.68 ms
+9   2402:4f00:100::86a      AS58453 上海 CMI     28.96 ms
+14  2409:8028:10:1::7553    AS56041 浙江移动      35.48 ms</pre>
+      </div>
+
+      <div class="hop-card">
+        <h3>hka 香港标准版 · IPv4/v6（双栈绕路 182 / 238 ms） <span class="badge red">避坑</span></h3>
+        <pre class="hop-pre"># IPv4:
+5   4.68.75.242     AS3356  香港 Level3-CMI-Peer  2.43 ms
+7   223.120.3.254   AS58453 香港 CMI            175.20 ms
+12  120.199.254.154 AS56041 浙江杭州移动         182.50 ms
+# IPv6:
+5   2001:1900:7:3::15a AS3356 香港 lumen        136.23 ms
+12  2409:8028:10:1::7553 AS56041 浙江移动        238.12 ms</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="decision">
+    <div class="section-head">
+      <h2>3. 选型与置换结论</h2>
+      <span class="section-kicker">RECOMMENDATION</span>
+    </div>
+    <div class="quote-box">
+      <strong>结论：</strong>同为 <code>$3.99/月</code>（2TB + 双栈 + DNS 解锁），<strong>Japan Standard - SMALL (<code>jpb</code>)</strong> 是 BAGE 亚太全系对浙江移动最友好的节点（IPv4 40ms 东京 Lumen 直飞上海、IPv6 61ms Lumen→CMI），且正好补齐现有 <code>v6vps-hk (真 CMIN2) + vps.taxi-LA (9929+CMIN2)</code> 架构中缺失的日本落地。若工单允许从 <code>hkb ($2.99)</code> 补差价置换到 <code>jpb ($3.99)</code>，收益最大。
+    </div>
+  </section>
+
+  <footer>
+    <span>BAGEVM APAC Looking Glass Route Comparison · 2026-12-17 CST</span>
+    <span>关联报告：<a href="./bage-hk-quality-report.html">bage-hk 体检</a> · <a href="./v6vps-hk-quality-report.html">v6vps-hk 体检</a></span>
+  </footer>
+</main>
+</body>
+</html>
