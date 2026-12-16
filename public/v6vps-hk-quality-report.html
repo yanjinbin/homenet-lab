@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="v6vps-hk（香港 V6 Micro · AS133033 Dragon Network Int'l Co. Ltd）全维度质量体检报告：IPQuality IPv6、NetQuality IPv6、TcpQuality --all 全三网 CMIN2 回程与单线程测速、HardwareQuality 硬件基准实测汇总。">
+<title>v6vps-hk 综合质量体检报告 · IP / 网络 / TCP / 硬件</title>
+<style>
+:root{
+  color-scheme: only dark;
+  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2333;--bg-card:#141721;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
+  --text:#e8eaf0;--text2:#9aa0b4;--text3:#687089;
+  --blue:#4f8ef7;--green:#3dd68c;--amber:#f5a623;--red:#f06060;--purple:#c084fc;--cyan:#39c6dc;
+  --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.72;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:#c9d1d9}
+
+nav{position:sticky;top:0;z-index:100;height:52px;padding:0 24px;display:flex;align-items:center;gap:14px;background:rgba(15,17,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-home{font-size:12px;font-weight:650;color:#fff;text-decoration:none;padding:5px 12px;background:var(--blue);border-radius:6px;white-space:nowrap}
+.nav-home:hover{text-decoration:none;filter:brightness(1.08)}
+.nav-title{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-title span{color:var(--green)}
+.nav-links{margin-left:auto;display:flex;height:52px;overflow-x:auto}
+.nav-links a{display:flex;align-items:center;padding:0 12px;border-bottom:2px solid transparent;color:var(--text2);font-size:12px;text-decoration:none;white-space:nowrap}
+.nav-links a:hover{color:var(--text);border-bottom-color:var(--green)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+.hero{padding:52px 0 28px}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.hero h1{font-size:clamp(26px,4.5vw,40px);line-height:1.2;letter-spacing:-.025em;margin-bottom:14px}
+.hero p{max-width:880px;color:var(--text2);font-size:14px;line-height:1.8}
+
+.meta-bar{margin:20px 0 0;padding:16px 18px;border:1px solid var(--border2);border-left:3px solid var(--green);border-radius:0 10px 10px 0;background:rgba(61,214,140,.05);font-size:12.5px;color:var(--text2);line-height:1.85}
+.meta-bar strong{color:var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:rgba(255,255,255,.03)}
+.chip::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.green{color:#86efac;border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.1)}
+.chip.blue{color:#9cc2ff;border-color:rgba(79,142,247,.45);background:rgba(79,142,247,.1)}
+.chip.amber{color:#ffcf8b;border-color:rgba(245,166,35,.45);background:rgba(245,166,35,.1)}
+.chip.purple{color:#ddb6ff;border-color:rgba(192,132,252,.45);background:rgba(192,132,252,.1)}
+
+.report-links{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+.report-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font:600 12px var(--sans);transition:border-color .18s,background .18s}
+.report-btn:hover{border-color:var(--blue);background:rgba(79,142,247,.12);text-decoration:none}
+.report-btn .tag-mini{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:rgba(79,142,247,.18);color:#9cc2ff}
+.report-btn .tag-mini.green{background:rgba(61,214,140,.18);color:#86efac}
+.report-btn .tag-mini.amber{background:rgba(245,166,35,.18);color:#ffcf8b}
+.report-btn .tag-mini.purple{background:rgba(192,132,252,.18);color:#ddb6ff}
+
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0 46px}
+.verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.verdict-card.green{border-color:rgba(61,214,140,.38);background:linear-gradient(160deg,rgba(61,214,140,.09),transparent 75%),var(--bg2)}
+.verdict-card.blue{border-color:rgba(79,142,247,.38);background:linear-gradient(160deg,rgba(79,142,247,.09),transparent 75%),var(--bg2)}
+.verdict-card.amber{border-color:rgba(245,166,35,.38);background:linear-gradient(160deg,rgba(245,166,35,.09),transparent 75%),var(--bg2)}
+.verdict-card.purple{border-color:rgba(192,132,252,.38);background:linear-gradient(160deg,rgba(192,132,252,.09),transparent 75%),var(--bg2)}
+.verdict-label{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.verdict-card.green .verdict-label{color:#86efac}
+.verdict-card.blue .verdict-label{color:#9cc2ff}
+.verdict-card.amber .verdict-label{color:#ffcf8b}
+.verdict-card.purple .verdict-label{color:#ddb6ff}
+.verdict-value{font-size:19px;font-weight:750;line-height:1.3;margin-bottom:6px}
+.verdict-desc{font-size:12px;color:var(--text2);line-height:1.65}
+
+section{min-width:0;margin-bottom:58px;scroll-margin-top:72px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-wrap:wrap}
+.section-head h2{font-size:20px;line-height:1.3}
+.section-kicker{font:10px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:18px}
+.panel-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.panel-card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel-card p{font-size:13px;color:var(--text2);margin-bottom:12px}
+
+.metric-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.metric-row:last-child{border-bottom:none}
+.metric-name{color:var(--text2)}
+.metric-val{font-family:var(--mono);font-weight:600;text-align:right}
+
+.table-wrap{overflow:auto;max-inline-size:100%;max-block-size:min(540px,78vh);border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-bottom:16px;container-type:inline-size}
+.table-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+caption{caption-side:top;text-align:left;padding:12px 14px 8px;font:650 12px var(--mono);color:var(--text2);background:var(--bg2);border-bottom:1px solid var(--border)}
+thead th{position:sticky;inset-block-start:0;z-index:2;background:#1b202c;color:var(--text2);font-weight:650;font-size:12px;letter-spacing:.03em;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
+tbody th,tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tbody th{position:sticky;inset-inline-start:0;z-index:1;background:var(--bg2);font-weight:650;color:var(--text)}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+tbody tr:hover th,tbody tr:hover td{background:#1d2230}
+.num{font-family:var(--mono)}
+.good{color:var(--green);font-weight:650}
+.warn{color:var(--amber);font-weight:650}
+.bad{color:var(--red);font-weight:650}
+.muted{color:var(--text3)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font:700 11px var(--mono);white-space:nowrap}
+.badge.green{background:rgba(61,214,140,.12);color:var(--green);border:1px solid rgba(61,214,140,.3)}
+.badge.blue{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
+.badge.amber{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+.badge.red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.3)}
+.badge.purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.3)}
+.badge.gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+
+.quote-box{margin:16px 0;padding:15px 18px;border-left:4px solid var(--blue);background:rgba(79,142,247,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
+.quote-box strong{color:var(--text)}
+.quote-box.warn{border-left-color:var(--amber);background:rgba(245,166,35,.06)}
+.quote-box.green{border-left-color:var(--green);background:rgba(61,214,140,.06)}
+
+.hop-pre{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font:12px/1.7 var(--mono);color:#c9d1d9;overflow-x:auto;margin-bottom:16px}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.rec-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.rec-box.green{border-color:rgba(61,214,140,.35);background:linear-gradient(180deg,rgba(61,214,140,.06),transparent 80%),var(--bg2)}
+.rec-box.amber{border-color:rgba(245,166,35,.35);background:linear-gradient(180deg,rgba(245,166,35,.06),transparent 80%),var(--bg2)}
+.rec-box h3{font-size:15px;margin-bottom:10px}
+.rec-box ul{padding-left:18px;color:var(--text2);font-size:13px}
+.rec-box li{margin-bottom:8px;line-height:1.65}
+footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-home" href="./">← 文档首页</a>
+  <div class="nav-title"><span>v6vps-hk</span> 综合质量体检报告</div>
+  <div class="nav-links">
+    <a href="#ip">IPQuality</a>
+    <a href="#net">NetQuality</a>
+    <a href="#tcp">TcpQuality</a>
+    <a href="#hw">HardwareQuality</a>
+    <a href="#verdict">定位建议</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="eyebrow">AS133033 · DRAGON NETWORK INT'L CO. LTD · HONG KONG (V6 MICRO)</div>
+    <h1>v6vps-hk 综合质量体检报告</h1>
+    <p>基于 2026-12-17 01:06–02:04 CST 串行实测汇总：完整覆盖 <code>IPQuality</code>（IPv6）、<code>NetQuality</code>（IPv6）、<code>TcpQuality --all</code>（三网回程、教育网、国际互联与单线程测速）、<code>NextTrace -6</code> 逐跳 ASN 验真及 <code>HardwareQuality</code>（CPU / 内存 / Fio / Geekbench 5）。</p>
+    <div class="meta-bar">
+      <strong>实例指纹：</strong><code>v6vps-hk</code>（香港 V6 Micro） · 独立 IPv6 <code>2404:3881:129:2007::1</code> · 共享 NAT IPv4（SSH 入口 <code>154.49.152.44:20007</code>） · Debian 12（<code>6.1.0-58-cloud-amd64</code>） · 1 vCPU / 973 MB RAM / 5 GB SSD · 500 Mbps / 2 TB 月流量<br>
+      <strong>实测时间：</strong>2026-12-17 01:06–02:04 CST（四项顺序串行执行，避免并发抢占带宽或 CPU）
+      <div class="legend">
+        <span class="chip green">IPv6 真·CMIN2 (AS58807)</span>
+        <span class="chip green">移动/联通全国 0% 丢包</span>
+        <span class="chip blue">深圳移动单线程 413.9 Mbps</span>
+        <span class="chip purple">原生 HK 解锁 YT / NF / D+</span>
+      </div>
+    </div>
+
+    <div class="report-links">
+      <a class="report-btn" href="https://Report.Check.Place/ip/2M06IQBC6.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP v6</span> IPQuality 原报告</a>
+      <a class="report-btn" href="https://Report.Check.Place/net/19VHFSXU4.svg" target="_blank" rel="noopener"><span class="tag-mini">Net v6</span> NetQuality 原报告</a>
+      <a class="report-btn" href="https://tcpquality.ibsgss.uk/r/ZMMzGBUjwR" target="_blank" rel="noopener"><span class="tag-mini amber">TCP</span> TcpQuality --all</a>
+      <a class="report-btn" href="https://Report.Check.Place/hardware/3AK0U5S18.svg" target="_blank" rel="noopener"><span class="tag-mini purple">HW</span> HardwareQuality 原报告</a>
+      <a class="report-btn" href="https://browser.geekbench.com/v5/cpu/24916288" target="_blank" rel="noopener"><span class="tag-mini purple">GB5</span> Geekbench 5 (643/443)</a>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <div class="verdict-card green">
+      <div class="verdict-label">IPv6 回程路线</div>
+      <div class="verdict-value">Equinix HK1 → 真 CMIN2</div>
+      <div class="verdict-desc">第 4 跳香港本地直连 <code>AS58807</code>，5.5ms 进大陆、15.3ms 到广州移动、36ms 到上海、41ms 到北京，移动/联通几乎 0% 丢包。</div>
+    </div>
+    <div class="verdict-card blue">
+      <div class="verdict-label">单线程实测带宽</div>
+      <div class="verdict-value">413.9 Mbps (0.19% 重传)</div>
+      <div class="verdict-desc">深圳移动 413.9 Mbps、重庆移动 377.7 Mbps（上传 309.4 Mbps）、国际 Apple IPv6 262.2 Mbps（0% 重传），基本跑满 500M 口子。</div>
+    </div>
+    <div class="verdict-card purple">
+      <div class="verdict-label">IP 纯净度与解锁</div>
+      <div class="verdict-value">原生 HK · 极低风险</div>
+      <div class="verdict-desc">Scamalytics 0 / ipapi 0.00% / IP2L 3；原生解锁 YouTube、Netflix、Disney+ [HK]，无代理/VPN/滥用标记。</div>
+    </div>
+    <div class="verdict-card amber">
+      <div class="verdict-label">硬件加权评分 (HQ)</div>
+      <div class="verdict-value">12414 · Top 0.4%</div>
+      <div class="verdict-desc">Intel Xeon E5-2690 v2 @ 3.0GHz，GB5 单核 643 / 多核 443，RND4K Q32 读 186 MB/s（48k IOPS），5GB 磁盘轻量稳定。</div>
+    </div>
+  </div>
+
+  <!-- 1. IPQuality -->
+  <section id="ip">
+    <div class="section-head">
+      <h2>1. IPQuality 体检（IPv6 原生与风控）</h2>
+      <span class="section-kicker">REPORT 2M06IQBC6 · 2404:3881:129::/48</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>IPv6 基础属性 <span class="badge green">原生 IP</span></h3>
+        <div class="metric-row"><span class="metric-name">自治系统号</span><span class="metric-val">AS133033</span></div>
+        <div class="metric-row"><span class="metric-name">组织名称</span><span class="metric-val">Dragon Network Int'l Co. Ltd</span></div>
+        <div class="metric-row"><span class="metric-name">注册地 / 使用地</span><span class="metric-val">[HK] 香港 / [HK] 香港</span></div>
+        <div class="metric-row"><span class="metric-name">使用类型</span><span class="metric-val">机房（四库一致）</span></div>
+        <div class="metric-row"><span class="metric-name">风险评分</span><span class="metric-val good">IP2L 3 / Scamalytics 0 / ipapi 0.00%</span></div>
+        <div class="metric-row"><span class="metric-name">SMTP 25 端口</span><span class="metric-val muted">出站阻断</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>流媒体与 AI 解锁 <span class="badge purple">原生 HK</span></h3>
+        <div class="metric-row"><span class="metric-name">YouTube</span><span class="metric-val good">解锁 [HK] · 原生</span></div>
+        <div class="metric-row"><span class="metric-name">Netflix</span><span class="metric-val good">解锁 [HK] · 原生</span></div>
+        <div class="metric-row"><span class="metric-name">Disney+</span><span class="metric-val good">解锁 [HK] · 原生</span></div>
+        <div class="metric-row"><span class="metric-name">ChatGPT</span><span class="metric-val warn">仅 APP [HK] · 原生</span></div>
+        <div class="metric-row"><span class="metric-name">Reddit</span><span class="metric-val warn">受约束 [HK] · 原生</span></div>
+        <div class="metric-row"><span class="metric-name">TikTok / AmazonPV</span><span class="metric-val bad">失败 / 屏蔽</span></div>
+      </div>
+    </div>
+
+    <div class="quote-box green">
+      <strong>纯净度结论：</strong>8 大风控库中代理、Tor、VPN、滥用、机器人全为「否」，风险评分极低；香港地区因策略原因 ChatGPT 仅 APP 可用，但 YouTube / Netflix / Disney+ 均为<strong>原生香港解锁</strong>，无需第三方 DNS 劫持。
+    </div>
+  </section>
+
+  <!-- 2. NetQuality & NextTrace -->
+  <section id="net">
+    <div class="section-head">
+      <h2>2. NetQuality (IPv6) 与 NextTrace 逐跳验真</h2>
+      <span class="section-kicker">REPORT 19VHFSXU4 · AS133033 → AS58807</span>
+    </div>
+
+    <pre class="hop-pre"># nexttrace -6 2409:8c54:b010:1c:8000:0:b00:63（广州移动 IPv6 实测逐跳）
+1   2404:3881:129::1          *        亚太地区              0.20 ms
+4   2001:de8:7::5:8807:2      *        中国 香港 (Equinix HK1 IX · 58807-hk1-ix.equinix.com)
+5   2402:4f00:f000:2:1::1     AS58807  中国 香港 (CMIN2)      2.49 ms
+6   2402:4f00:f000:4:1::45    AS58807  中国 香港 (CMIN2)      5.57 ms
+7   2409:8080:0:4:3f2:391::   AS9808   中国 (CMNET 骨干)      5.53 ms
+13  2409:8055:306c:118::40    AS141425 中国 广东 广州移动    15.34 ms</pre>
+
+    <div class="table-wrap" tabindex="0">
+      <table>
+        <caption>NetQuality IPv6 国际互连与主要省份大包延迟（ms / Mbps）</caption>
+        <thead>
+          <tr><th>方向 / 节点</th><th>延迟</th><th>发送 (Mbps)</th><th>接收 (Mbps)</th><th>接收重传</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>香港本地</th><td class="num good">1 ms</td><td class="num good">480</td><td class="num good">445</td><td class="num good">0</td><td>跑满 500M 端口</td></tr>
+          <tr><th>日本 · 东京</th><td class="num good">55 ms</td><td class="num">146</td><td class="num good">284</td><td class="num good">0</td><td>拉日本落地极快</td></tr>
+          <tr><th>新加坡</th><td class="num">135 ms</td><td class="num good">310</td><td class="num">76</td><td class="num good">0</td><td>上行充裕</td></tr>
+          <tr><th>美国 · 洛杉矶</th><td class="num">156 ms</td><td class="num">58</td><td class="num">89</td><td class="num good">0</td><td>美西中继可用</td></tr>
+          <tr><th>德国 · 法兰克福</th><td class="num">247 ms</td><td class="num">47</td><td class="num">76</td><td class="num good">0</td><td>欧向稳定零重传</td></tr>
+          <tr><th>国内大包（粤/沪/浙/京移动）</th><td class="num good">17 / 36 / 45 / 41 ms</td><td class="num muted">—</td><td class="num muted">—</td><td class="num good">0</td><td>全三网 UDP/TCP 均为 AS133033 → CMIN2</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. TcpQuality -->
+  <section id="tcp">
+    <div class="section-head">
+      <h2>3. TcpQuality --all（三网回程与单线程测速）</h2>
+      <span class="section-kicker">REPORT ZMMzGBUjwR · 零丢包 68 / 93 (IPv6)</span>
+    </div>
+
+    <div class="table-wrap" tabindex="0">
+      <table>
+        <caption>IPv6 三网回程汇总（移动/联通全国近乎 0% 丢包）</caption>
+        <thead>
+          <tr><th>运营商</th><th>回程路线</th><th>典型延迟</th><th>丢包率</th><th>代表省份</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>中国移动</th><td><span class="badge green">CMIN2 (AS58807)</span></td><td class="num good">41–73 ms</td><td class="num good">0%</td><td>广东 41ms / 福建 45ms / 湖北 46ms / 浙江 55ms / 江苏 56ms</td></tr>
+          <tr><th>中国联通</th><td><span class="badge blue">CMIN2 → 4837</span></td><td class="num good">73–95 ms</td><td class="num good">0%</td><td>安徽 73ms / 河南 74ms / 湖南 75ms / 浙江 79ms / 广东 79ms</td></tr>
+          <tr><th>中国电信</th><td><span class="badge amber">CMIN2</span></td><td class="num warn">80–324 ms</td><td class="num warn">0–20%</td><td>广东 80ms / 海南 88ms / 云南 95ms / 四川 105ms / 浙江 324ms</td></tr>
+          <tr><th>教育网</th><td><span class="badge green">HKIX / CERNET2</span></td><td class="num">49–225 ms</td><td class="num good">0%</td><td>CERNET v4 31/31 零丢包 · CERNET2 v6 29/31 零丢包</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" tabindex="0">
+      <table>
+        <caption>TcpQuality 单线程测速（重点看 IPv6 与国际方向）</caption>
+        <thead>
+          <tr><th>测速目标</th><th>方向</th><th>回程 / 下载速度</th><th>去程 / 上传速度</th><th>重传率</th><th>延迟（下 / 上）</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>深圳移动 IPv6</th><td><span class="badge green">IPv6</span></td><td class="num good">413.9 Mbps</td><td class="num good">118.3 Mbps</td><td class="num good">0.19%</td><td class="num">87 / 70 ms</td></tr>
+          <tr><th>重庆移动 IPv6</th><td><span class="badge green">IPv6</span></td><td class="num good">377.7 Mbps</td><td class="num good">309.4 Mbps</td><td class="num good">0.25%</td><td class="num">80 / 87 ms</td></tr>
+          <tr><th>Apple IPv6</th><td><span class="badge blue">国际</span></td><td class="num good">262.2 Mbps</td><td class="num">65.4 Mbps</td><td class="num good">0.00%</td><td class="num">75 / 91 ms</td></tr>
+          <tr><th>Apple IPv4 (NAT)</th><td><span class="badge gray">国际</span></td><td class="num">145.4 Mbps</td><td class="num">75.2 Mbps</td><td class="num good">0.00%</td><td class="num">105 / 104 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box warn">
+      <strong>IPv4 说明：</strong>本机无独立公网 IPv4（仅共享 NAT IPv4 用于 SSH 入口和出站），代理入站全部走独立 IPv6 <code>2404:3881:129:2007::1</code>，因此只需关注 IPv6 回程与测速表现。
+    </div>
+  </section>
+
+  <!-- 4. HardwareQuality -->
+  <section id="hw">
+    <div class="section-head">
+      <h2>4. HardwareQuality 硬件基准</h2>
+      <span class="section-kicker">REPORT 3AK0U5S18 · HQ 12414 (TOP 0.4%)</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>CPU 与内存 <span class="badge purple">HQ Top 0.4%</span></h3>
+        <div class="metric-row"><span class="metric-name">CPU 型号</span><span class="metric-val">Intel Xeon E5-2690 v2 @ 3.0GHz</span></div>
+        <div class="metric-row"><span class="metric-name">核心 / 指令集</span><span class="metric-val">1C1T · AES-NI ✔</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench CPU</span><span class="metric-val">799.40 events/s</span></div>
+        <div class="metric-row"><span class="metric-name">Geekbench 5</span><span class="metric-val good">单核 643 / 多核 443</span></div>
+        <div class="metric-row"><span class="metric-name">内存读写 / 延迟</span><span class="metric-val">11.5 / 11.2 GB/s · 182 ns</span></div>
+        <div class="metric-row"><span class="metric-name">超开指标</span><span class="metric-val">气球回收 ✔ · KSM ✘</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>磁盘 Fio（5 GB SSD） <span class="badge green">48k IOPS</span></h3>
+        <div class="metric-row"><span class="metric-name">RND4K Q1 读 / 写</span><span class="metric-val">20.0 / 35.4 MB/s (5.1k / 9.1k)</span></div>
+        <div class="metric-row"><span class="metric-name">RND4K Q32 读 / 写</span><span class="metric-val good">186 / 118 MB/s (48k / 30k)</span></div>
+        <div class="metric-row"><span class="metric-name">SEQ1M Q1 读 / 写</span><span class="metric-val">430 / 297 MB/s</span></div>
+        <div class="metric-row"><span class="metric-name">SEQ1M Q8 读 / 写</span><span class="metric-val">506 / 304 MB/s</span></div>
+        <div class="metric-row"><span class="metric-name">HQ 分项</span><span class="metric-val">CPU 6710 + 内存 4967 + 硬盘 737</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Verdict -->
+  <section id="verdict">
+    <div class="section-head">
+      <h2>5. 生产定位与使用建议</h2>
+      <span class="section-kicker">ORALCURESUB ARCHITECTURE</span>
+    </div>
+
+    <div class="rec-grid">
+      <div class="rec-box green">
+        <h3>最适合的场景</h3>
+        <ul>
+          <li><strong>移动宽带主力出口（<code>🚀 港新日高可用</code> 第一顺位）</strong>：正牌 <code>AS58807</code> CMIN2，2 TB 流量充裕，晚高峰稳压普通 CMI。</li>
+          <li><strong>4K/8K 油管与港台流媒体</strong>：原生解锁 YouTube / Netflix / Disney+ [HK]，单线程 414 Mbps 零卡顿。</li>
+          <li><strong>高优前置中继</strong>：给美西 <code>vps.taxi</code> 或日/新落地机做 CMIN2 前置，香港到东京 55ms / 284Mbps。</li>
+        </ul>
+      </div>
+      <div class="rec-box amber">
+        <h3>需要注意的边界</h3>
+        <ul>
+          <li><strong>纯 IPv6 入站</strong>：客户端或路由器（如 R5C）必须具备 IPv6 连通性，不支持纯 IPv4 环境直连。</li>
+          <li><strong>AI 地区限制</strong>：香港原生 IP 对 OpenAI / Claude 受限，AI 专用分流仍应保持走美西 <code>vps.taxi</code>。</li>
+          <li><strong>协议策略</strong>：采用 <code>Reality-v6 → AnyTLS-v6 → Hy2-v6 → TUIC-v6</code>（TCP 优先），避开移动晚高峰 UDP QoS。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>v6vps-hk (2404:3881:129:2007::1) · AS133033</span>
+    <span>实测时间：2026-12-17 CST · 同步至 CF Server Monitor</span>
+  </footer>
+</main>
+</body>
+</html>

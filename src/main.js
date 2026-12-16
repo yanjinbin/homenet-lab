@@ -5,6 +5,14 @@ const withBase = (path) => `${basePath}${path}`
 
 const docs = [
   {
+    title: 'v6vps-hk 综合质量体检报告',
+    subtitle: 'IPQuality · NetQuality IPv6 · TcpQuality --all · HardwareQuality',
+    desc: 'AS133033 香港 V6 Micro 四合一串行实测：Equinix HK1 直连真 CMIN2 (AS58807)、移动/联通全国几乎 0% 丢包、深圳移动单线程 413.9 Mbps、原生低风险解锁 YT/NF/D+、HQ Top 0.4%',
+    href: '/v6vps-hk-quality-report.html',
+    tag: '实测',
+    tagColor: '#3dd68c',
+  },
+  {
     title: 'vps.taxi 综合质量体检报告',
     subtitle: 'IPQuality · NetQuality 双栈 · TcpQuality --all · HardwareQuality',
     desc: 'AS149513 Vertex Connectivity 洛杉矶 LA 512M 四合一串行实测：IPv4 电信/联通 9929 + 移动 CMIN2、IPv6 全三网 93/93 零丢包 9929、单线程跑满 240 Mbps（0% 重传），ChatGPT / Claude / Google 2–3ms 极速直连',
