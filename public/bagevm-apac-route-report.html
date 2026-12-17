@@ -104,12 +104,12 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);fo
     <h1>BAGEVM 亚太 6 节点双栈回程实测对比</h1>
     <p>通过 BAGE 官方 Looking Glass（<code>hkb</code> / <code>hka</code> / <code>jpa</code> / <code>jpb</code> / <code>sga</code> / <code>sgb</code>）对浙江移动家宽（IPv4 <code>112.10.225.220</code> · IPv6 <code>2409:8a28:6f7:44a3:f077:ad58:8875:2189</code>）逐一执行 <code>nexttrace -eM</code> 与 <code>nexttrace -eM -6</code>，验证各地区是否真走 <code>AS3356 Lumen → CMI</code>。</p>
     <div class="meta-bar">
-      <strong>测试时间：</strong>2026-12-17 03:18–03:29 CST（非晚高峰基准路由识别）<br>
-      <strong>测试目标：</strong>浙江杭州移动家宽（AS56041）IPv4 + IPv6 双栈 · 同时附带 R5C 本地直连 <code>jpb</code> Ping 验证（IPv4 <code>42.8ms / 0%</code>，IPv6 <code>61.6ms / 0%</code>）
+      <strong>测试时间：</strong>2026-12-17 03:18–03:29 CST（BAGE 6 节点回程） · 2026-12-17 15:54 CST（新增 Zouter HK 官方测试 IP R5C 双栈实测）<br>
+      <strong>测试目标：</strong>浙江杭州移动家宽（AS56041）IPv4 + IPv6 双栈 · 附带 R5C 本地直连 <code>jpb</code>（v4 <code>42.8ms / 0%</code>，v6 <code>61.6ms / 0%</code>）与 <code>Zouter HK</code> 官方测试 IP（<code>162.141.117.1</code> / <code>2a0e:97c0:3f0:1::1</code>）Ping / NextTrace / MTR 实测
       <div class="legend">
         <span class="chip green">jpb 日本标准版双栈最优 (40ms / 61ms)</span>
         <span class="chip blue">sgb 新加坡标准版双栈 Lumen (85ms / 69ms)</span>
-        <span class="chip amber">hkb 香港轻量版仅 v6 优 (35.5ms)</span>
+        <span class="chip amber">hkb / Zouter HK 仅 v6 优 (35.5ms / 39.4ms)</span>
         <span class="chip red">hka 香港标准版双栈绕路 (182ms / 238ms)</span>
       </div>
     </div>
@@ -140,13 +140,13 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);fo
 
   <section id="summary">
     <div class="section-head">
-      <h2>1. 亚太 6 节点双栈回程总表（到浙江杭州移动）</h2>
-      <span class="section-kicker">ALL 6 APAC NODES · IPV4 + IPV6</span>
+      <h2>1. 亚太节点双栈线路总表（到浙江杭州移动）</h2>
+      <span class="section-kicker">BAGE 6 APAC NODES + ZOUTER HK · IPV4 + IPV6</span>
     </div>
 
     <div class="table-wrap">
       <table>
-        <caption>BAGE CLOUD Looking Glass NextTrace 实测汇总</caption>
+        <caption>BAGE Looking Glass 回程 NextTrace + Zouter HK 官方测试 IP（R5C 去程/双向 RTT）实测汇总</caption>
         <thead>
           <tr>
             <th>节点</th>
@@ -213,9 +213,19 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);fo
             <td class="num bad">238.1 ms</td>
             <td><span class="badge red">避坑</span></td>
           </tr>
+          <tr>
+            <th>Zouter · 香港 <span style="color:var(--text3);font-weight:400">(AS205548 · 测试IP)</span></th>
+            <td class="num">~¥9.9 / 2TB</td>
+            <td>Tata 香港 / CMI 骨干环路丢包 40%*</td>
+            <td class="num bad">38.3 ms (40% 丢包)</td>
+            <td>CMI 香港 → NTT 香港（0% 丢包）*</td>
+            <td class="num good">39.4 ms</td>
+            <td><span class="badge amber">仅 v6 可用</span></td>
+          </tr>
         </tbody>
       </table>
     </div>
+    <p style="font-size:12px;color:var(--text3);margin-top:-8px">* 注：Zouter 香港未购入实机，数据为 R5C 本地直连其公开测试 IP（<code>162.141.117.1</code> / <code>2a0e:97c0:3f0:1::1</code>，来源 <a href="https://www.hpblog.net/1263.html" target="_blank" rel="noopener">hpblog.net/1263.html</a> / vpsxb.net/7659）的去程逐跳、双向 RTT 与 15 包 MTR 实测。</p>
   </section>
 
   <section id="traces">
@@ -263,6 +273,24 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);fo
 5   2001:1900:7:3::15a AS3356 香港 lumen        136.23 ms
 12  2409:8028:10:1::7553 AS56041 浙江移动        238.12 ms</pre>
       </div>
+
+      <div class="hop-card">
+        <h3>Zouter 香港 · R5C 去程与 MTR 实测（v4 环路 40% 丢包 / v6 39.4 ms 0%） <span class="badge amber">仅 v6 可用</span></h3>
+        <pre class="hop-pre"># IPv4 去程 (162.141.117.1 · Ping 38.3ms / 40% loss):
+7   221.183.89.29   AS9808   上海 CMNET          7.09 ms
+13  180.87.168.96   AS6453   香港 TATA          37.25 ms
+17  162.141.117.1   AS205548 香港 zouter.io     37.47 ms
+# IPv4 MTR (15 pkts · CMI 骨干路由环路):
+26  223.120.2.46    30.0% loss  291.6 ms
+27  223.120.3.134   90.0% loss  285.3 ms
+28  223.120.2.46    66.7% loss  322.7 ms
+30  223.120.2.46    57.1% loss  353.4 ms
+# IPv6 去程 (2a0e:97c0:3f0:1::1 · MTR 15 pkts 0% loss / avg 39.4ms):
+7   2409:8080:0:4:2f6:294:1:0 AS9808   上海移动   13.14 ms
+8   2402:4f00:100::87d        AS58453  香港 CMI   40.79 ms
+12  2001:218:0:2000::de       AS2914   香港 NTT   38.35 ms
+16  2a0e:97c0:3f0:1::1        AS205548 香港 zouter 39.4 ms (0%)</pre>
+      </div>
     </div>
   </section>
 
@@ -273,6 +301,9 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);fo
     </div>
     <div class="quote-box">
       <strong>结论：</strong>同为 <code>$3.99/月</code>（2TB + 双栈 + DNS 解锁），<strong>Japan Standard - SMALL (<code>jpb</code>)</strong> 是 BAGE 亚太全系对浙江移动最友好的节点（IPv4 40ms 东京 Lumen 直飞上海、IPv6 61ms Lumen→CMI），且正好补齐现有 <code>v6vps-hk (真 CMIN2) + vps.taxi-LA (9929+CMIN2)</code> 架构中缺失的日本落地。若工单允许从 <code>hkb ($2.99)</code> 补差价置换到 <code>jpb ($3.99)</code>，收益最大。
+    </div>
+    <div class="quote-box" style="border-left-color:var(--amber);background:rgba(245,166,35,.06)">
+      <strong>Zouter 香港横向补充：</strong>实测 <strong>IPv6 表现亮眼</strong>（CMI → NTT 香港直连，<code>39.4 ms / 0% 丢包</code>），但 <strong>IPv4 在移动 CMI 骨干存在路由环路与 40% 丢包</strong>，且据公开测评 <strong>Gemini 不可用</strong>、ChatGPT 仅 APP Only（HK）。整体定位与已持有的 <code>hkb</code> 高度重合（仅 v6 可用、且流量只有 <code>hkb</code> 的一半），在已有 <code>v6vps-hk</code>（真 CMIN2）的前提下无需购入，预算优先留给 <code>jpb</code> 日本标准版。
     </div>
   </section>
 

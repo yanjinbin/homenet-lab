@@ -6,8 +6,8 @@ const withBase = (path) => `${basePath}${path}`
 const docs = [
   {
     title: 'BAGEVM 亚太 6 节点双栈回程实测对比',
-    subtitle: 'Looking Glass NextTrace · HK / JP / SG 轻量版 vs 标准版',
-    desc: '浙江移动双栈回程逐跳实测：jpb 日本标准版（v4 40ms Lumen 东京直飞上海 / v6 61ms）双栈完胜；sgb 新加坡标准版（v4 85ms / v6 69ms）；hkb 仅 v6 优（35.5ms）；hka 双栈绕路 182–238ms 避坑',
+    subtitle: 'Looking Glass NextTrace · BAGE 6 节点 + Zouter HK 横向实测',
+    desc: '浙江移动双栈实测：jpb 日本标准版（v4 40ms / v6 61ms）双栈完胜；sgb 新加坡（v4 85ms / v6 69ms）；hkb（v6 35.5ms）与 Zouter HK（v6 39.4ms 0% 丢包、v4 CMI 环路丢包 40%）均仅 v6 可用；hka 双栈绕路 182–238ms 避坑',
     href: '/bagevm-apac-route-report.html',
     tag: '对比',
     tagColor: '#4f8ef7',
