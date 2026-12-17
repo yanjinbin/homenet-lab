@@ -94,6 +94,8 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);fo
     <a href="#summary">总表对比</a>
     <a href="#traces">关键逐跳</a>
     <a href="#decision">选型结论</a>
+    <a href="#peak">晚高峰实测</a>
+    <a href="#sop">评价方法 SOP</a>
     <a href="./bage-hk-quality-report.html">bage-hk 详细体检</a>
   </div>
 </nav>
@@ -303,12 +305,160 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);fo
       <strong>结论：</strong>同为 <code>$3.99/月</code>（2TB + 双栈 + DNS 解锁），<strong>Japan Standard - SMALL (<code>jpb</code>)</strong> 是 BAGE 亚太全系对浙江移动最友好的节点（IPv4 40ms 东京 Lumen 直飞上海、IPv6 61ms Lumen→CMI），且正好补齐现有 <code>v6vps-hk (真 CMIN2) + vps.taxi-LA (9929+CMIN2)</code> 架构中缺失的日本落地。若工单允许从 <code>hkb ($2.99)</code> 补差价置换到 <code>jpb ($3.99)</code>，收益最大。
     </div>
     <div class="quote-box" style="border-left-color:var(--amber);background:rgba(245,166,35,.06)">
-      <strong>Zouter 香港横向补充：</strong>实测 <strong>IPv6 表现亮眼</strong>（CMI → NTT 香港直连，<code>39.4 ms / 0% 丢包</code>），但 <strong>IPv4 在移动 CMI 骨干存在路由环路与 40% 丢包</strong>，且据公开测评 <strong>Gemini 不可用</strong>、ChatGPT 仅 APP Only（HK）。整体定位与已持有的 <code>hkb</code> 高度重合（仅 v6 可用、且流量只有 <code>hkb</code> 的一半），在已有 <code>v6vps-hk</code>（真 CMIN2）的前提下无需购入，预算优先留给 <code>jpb</code> 日本标准版。
+      <strong>Zouter 香港横向补充：</strong>实测 <strong>IPv6 表现亮眼</strong>（CMI → NTT 香港直连，<code>39.4 ms / 0% 丢包</code>），但 <strong>IPv4 在移动 CMI 骨干存在路由环路与 40% 丢包</strong>，且据公开测评 <strong>Gemini 不可用</strong>、ChatGPT 仅 APP Only（HK）。整体定位与已持有的 <code>hkb</code> 高度重合（仅 v6 可用、且流量只有 <code>hkb</code> 的一半），在已有 <code>v6vps-hk</code>（真 CMIN2）的前提下无需购入。
+    </div>
+  </section>
+
+  <section id="peak">
+    <div class="section-head">
+      <h2>4. 晚高峰（20:30–20:33 CST）R5C 30 包 MTR 终极复测</h2>
+      <span class="section-kicker">EVENING PEAK VERIFICATION · 2026-12-17 20:30 CST</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <caption>浙江杭州移动家宽 R5C 晚高峰实测（30 包 MTR + 代理 gstatic 测速）</caption>
+        <thead>
+          <tr>
+            <th>节点 / 架构角色</th>
+            <th>IPv4 晚高峰丢包 / 延迟</th>
+            <th>IPv6 晚高峰丢包 / 延迟</th>
+            <th>抖动 (StDev)</th>
+            <th>晚高峰评价</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>v6vps-hk 1/2 号机 <span style="color:var(--text3);font-weight:400">(真 CMIN2)</span></th>
+            <td>—</td>
+            <td class="num good">0.0% / 39.0 ms</td>
+            <td class="num good">0.3 ms</td>
+            <td><span class="badge green">亚太油管绝对主力</span></td>
+          </tr>
+          <tr>
+            <th>vps.taxi-LA <span style="color:var(--text3);font-weight:400">(真 CMIN2 + 9929)</span></th>
+            <td class="num good">0.0% / 131.8 ms</td>
+            <td class="num good">9929 零丢包</td>
+            <td class="num good">1.2 ms</td>
+            <td><span class="badge green">AI + 唯一 0 丢包 IPv4</span></td>
+          </tr>
+          <tr>
+            <th>PEER1237-HK <span style="color:var(--text3);font-weight:400">(¥6/1TB LXC NAT)</span></th>
+            <td class="num bad">17.2% / 38.3 ms</td>
+            <td class="num good">0.0% / 37.4 ms</td>
+            <td class="num">1.0 ms (v6)</td>
+            <td><span class="badge blue">v6 超值大流量副机</span></td>
+          </tr>
+          <tr>
+            <th>BAGE jpb 日本标准 <span style="color:var(--text3);font-weight:400">($3.99 · 209.33.170.70)</span></th>
+            <td class="num bad">16.7% / 41.6 ms</td>
+            <td class="num good">0.0% / 59.8 ms</td>
+            <td class="num">2.1 / 1.3 ms</td>
+            <td><span class="badge amber">v4 晚高峰照样丢包</span></td>
+          </tr>
+          <tr>
+            <th>BAGE hka / hkb <span style="color:var(--text3);font-weight:400">(已出掉)</span></th>
+            <td class="num bad">230 ms / 316 ms</td>
+            <td>—</td>
+            <td class="num bad">严重绕路</td>
+            <td><span class="badge red">明确避坑</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box">
+      <strong>晚高峰复盘（打破闲时幻觉）：</strong>浙江移动晚高峰下，<strong>普通 CMI 的 IPv4 普遍 16–17% 丢包</strong>（无论香港 <code>PEER1237</code> 还是日本 <code>jpb</code> 都一样），无需再花 $3.99 购入 <code>jpb</code>。现有三件套已形成最优闭环：<strong>亚太油管</strong>由 <code>v6vps-hk 1/2 号机 + PEER1237-HK (均走 IPv6，晚高峰全 0% 丢包，合计 4TB/月)</code> 承担；<strong>AI 专用与纯 IPv4 晚高峰兜底</strong>交给 <code>vps.taxi-LA (真 CMIN2 IPv4 0% 丢包)</code>。
+    </div>
+    <div class="quote-box" style="border-left-color:var(--blue);background:rgba(79,142,247,.06)">
+      <strong>实战调优记录（v6vps-hk 1/2 号机）：</strong>原默认 <code>cubic + fq_codel</code> 与系统本地 IPv4 DNS（走 <code>AS174</code> 共享 NAT 导致 Google/YT 调度偏航至 88ms 远端节点）曾使代理测速高达 <code>175–1097 ms</code>；全套切换为 <strong><code>bbr + fq</code>（16 MiB 缓冲）+ Cloudflare IPv6 DNS（<code>2606:4700:4700::1111</code>）</strong> 后，R5C 实测两台全协议均稳定在 <strong>36–41 ms</strong>。
+    </div>
+  </section>
+
+  <section id="sop">
+    <div class="section-head">
+      <h2>5. VPS 评价与选型实战方法（SOP）</h2>
+      <span class="section-kicker">EVALUATION METHODOLOGY · ZERO-COST PRE-CHECK + ACCEPTANCE</span>
+    </div>
+
+    <div class="hop-grid" style="margin-bottom:18px">
+      <div class="hop-card">
+        <h3>阶段一：买前 0 成本排雷（务必在 20:30–22:30 晚高峰） <span class="badge green">先测再买</span></h3>
+        <pre class="hop-pre"># 1. R5C 跑 50 包 MTR（盯最后一跳 Loss% &lt; 1%、StDev &lt; 5ms、无路由环路）
+ssh r5c 'mtr -r -w -c 50 -i 0.2 -n -4 &lt;测试IPv4&gt;'
+ssh r5c 'mtr -r -w -c 50 -i 0.2 -n -6 &lt;测试IPv6&gt;'
+
+# 2. Looking Glass 跑 NextTrace 回自家公网 IP
+# 认准 ASN：移动 CMIN2(AS58807) &gt; v6 CMI &gt; 普通 v4 CMI
+# 联通 9929(AS9929) &gt; 4837；电信 CN2 GIA(AS4809) &gt; 9929
+# 延迟红线：港 &lt;50ms · 日/新 &lt;80ms · 美西 &lt;150ms</pre>
+      </div>
+
+      <div class="hop-card">
+        <h3>阶段二：买后 4 步验收（独立 KVM；LXC 跳过重型脚本） <span class="badge blue">实测验收</span></h3>
+        <pre class="hop-pre"># 1. 基础体检：CPU Steal(st=0~2%) + 先切 bbr+fq 再测速
+vmstat 1 5 &amp;&amp; sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc
+
+# 2. IP 纯净度与 AI/流媒体解锁
+bash &lt;(curl -sL https://IP.Check.Place) -y
+
+# 3. 三网回程 + 单线程大包测速（50+ Mbps 稳 4K，100+ Mbps 秒开）
+bash &lt;(curl -sL https://Net.Check.Place) -6 -y
+bash &lt;(curl -sL https://raw.githubusercontent.com/ibsgss/TcpQuality/main/runTcpQuality.sh) --all
+
+# 4. 代理落地核验：代理延迟 ≈ Ping + 5~15ms（高出 50ms+ 必查 DNS 调度）
+# 晚高峰 YouTube 4K60fps「详细统计信息」Connection Speed ≥ 50,000 Kbps</pre>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <caption>VPS 实战快速分级标准（浙江移动视角）</caption>
+        <thead>
+          <tr>
+            <th>等级</th>
+            <th>晚高峰丢包率</th>
+            <th>晚高峰单线程下行</th>
+            <th>IP 与形态要求</th>
+            <th>架构定位</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><span class="badge green">S 级 · 核心主力</span></th>
+            <td class="num good">0%（真 CMIN2 / 9929 / GIA）</td>
+            <td class="num good">100+ Mbps</td>
+            <td>KVM + 独立低风控 IP</td>
+            <td>AI 专用 / 晚高峰主力出口</td>
+          </tr>
+          <tr>
+            <th><span class="badge blue">A 级 · 稳定可用</span></th>
+            <td class="num good">&lt; 1%（优质 v6 CMI）</td>
+            <td class="num">50–100+ Mbps</td>
+            <td>KVM 或高性价比大流量</td>
+            <td>油管主力 / 日常分流</td>
+          </tr>
+          <tr>
+            <th><span class="badge amber">B 级 · 廉价副机</span></th>
+            <td class="num warn">单栈 0%、另一栈丢包</td>
+            <td class="num">30–100 Mbps</td>
+            <td>LXC NAT / 极低价大流量</td>
+            <td>仅用优质单栈当热备/省流量</td>
+          </tr>
+          <tr>
+            <th><span class="badge red">C 级 · 直接放弃</span></th>
+            <td class="num bad">&gt; 3% 或绕路 &gt; 180 ms</td>
+            <td class="num bad">&lt; 20 Mbps</td>
+            <td>任意形态</td>
+            <td>跳过不买 / 到期不续</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
   <footer>
-    <span>BAGEVM APAC Looking Glass Route Comparison · 2026-12-17 CST</span>
+    <span>APAC Route Comparison &amp; VPS Evaluation SOP · Updated 2026-12-17 20:36 CST</span>
     <span>关联报告：<a href="./bage-hk-quality-report.html">bage-hk 体检</a> · <a href="./v6vps-hk-quality-report.html">v6vps-hk 体检</a></span>
   </footer>
 </main>

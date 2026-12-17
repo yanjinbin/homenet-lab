@@ -6,8 +6,8 @@ const withBase = (path) => `${basePath}${path}`
 const docs = [
   {
     title: 'BAGEVM 亚太 6 节点双栈回程实测对比',
-    subtitle: 'Looking Glass NextTrace · BAGE 6 节点 + Zouter HK 横向实测',
-    desc: '浙江移动双栈实测：jpb 日本标准版（v4 40ms / v6 61ms）双栈完胜；sgb 新加坡（v4 85ms / v6 69ms）；hkb（v6 35.5ms）与 Zouter HK（v6 39.4ms 0% 丢包、v4 CMI 环路丢包 40%）均仅 v6 可用；hka 双栈绕路 182–238ms 避坑',
+    subtitle: '亚太线路对比 + 晚高峰实测 + VPS 评价实战 SOP',
+    desc: '含 BAGE 6 节点 / Zouter HK / PEER1237-HK / v6vps-hk / vps.taxi-LA 20:30 晚高峰 30 包 MTR 复测（普通 CMI v4 普遍 16–17% 丢包，真 CMIN2 与亚太 v6 全 0% 丢包）及买前排雷/买后验收 SOP',
     href: '/bagevm-apac-route-report.html',
     tag: '对比',
     tagColor: '#4f8ef7',
