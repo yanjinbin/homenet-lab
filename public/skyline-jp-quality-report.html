@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Skyline Connect 日本精简 VPS I 型（AS216211 Cyberverse LLC · 东京）综合质量体检报告：IPQuality、NetQuality、HardwareQuality 实测，移动 CMI 去程 + SoftBank 接入 + 回程 CMNET 路由分析，以及到杭州移动的下行测速。">
+<title>Skyline 日本 VPS 综合质量体检报告 · IP / 网络 / 硬件</title>
+<style>
+:root{
+  color-scheme: only dark;
+  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2333;--bg-card:#141721;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
+  --text:#e8eaf0;--text2:#9aa0b4;--text3:#687089;
+  --blue:#4f8ef7;--green:#3dd68c;--amber:#f5a623;--red:#f06060;--purple:#c084fc;--cyan:#39c6dc;
+  --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.72;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:#c9d1d9}
+
+nav{position:sticky;top:0;z-index:100;height:52px;padding:0 24px;display:flex;align-items:center;gap:14px;background:rgba(15,17,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-home{font-size:12px;font-weight:650;color:#fff;text-decoration:none;padding:5px 12px;background:var(--blue);border-radius:6px;white-space:nowrap}
+.nav-home:hover{text-decoration:none;filter:brightness(1.08)}
+.nav-title{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-title span{color:var(--green)}
+.nav-links{margin-left:auto;display:flex;height:52px;overflow-x:auto}
+.nav-links a{display:flex;align-items:center;padding:0 12px;border-bottom:2px solid transparent;color:var(--text2);font-size:12px;text-decoration:none;white-space:nowrap}
+.nav-links a:hover{color:var(--text);border-bottom-color:var(--green)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+.hero{padding:52px 0 28px}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.hero h1{font-size:clamp(26px,4.5vw,40px);line-height:1.2;letter-spacing:-.025em;margin-bottom:14px}
+.hero p{max-width:880px;color:var(--text2);font-size:14px;line-height:1.8}
+
+.meta-bar{margin:20px 0 0;padding:16px 18px;border:1px solid var(--border2);border-left:3px solid var(--green);border-radius:0 10px 10px 0;background:rgba(61,214,140,.05);font-size:12.5px;color:var(--text2);line-height:1.85}
+.meta-bar strong{color:var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:rgba(255,255,255,.03)}
+.chip::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.green{color:#86efac;border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.1)}
+.chip.blue{color:#9cc2ff;border-color:rgba(79,142,247,.45);background:rgba(79,142,247,.1)}
+.chip.amber{color:#ffcf8b;border-color:rgba(245,166,35,.45);background:rgba(245,166,35,.1)}
+.chip.purple{color:#ddb6ff;border-color:rgba(192,132,252,.45);background:rgba(192,132,252,.1)}
+
+.report-links{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+.report-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font:600 12px var(--sans);transition:border-color .18s,background .18s}
+.report-btn:hover{border-color:var(--blue);background:rgba(79,142,247,.12);text-decoration:none}
+.report-btn .tag-mini{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:rgba(79,142,247,.18);color:#9cc2ff}
+.report-btn .tag-mini.green{background:rgba(61,214,140,.18);color:#86efac}
+.report-btn .tag-mini.amber{background:rgba(245,166,35,.18);color:#ffcf8b}
+.report-btn .tag-mini.purple{background:rgba(192,132,252,.18);color:#ddb6ff}
+
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0 46px}
+.verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.verdict-card.green{border-color:rgba(61,214,140,.38);background:linear-gradient(160deg,rgba(61,214,140,.09),transparent 75%),var(--bg2)}
+.verdict-card.blue{border-color:rgba(79,142,247,.38);background:linear-gradient(160deg,rgba(79,142,247,.09),transparent 75%),var(--bg2)}
+.verdict-card.amber{border-color:rgba(245,166,35,.38);background:linear-gradient(160deg,rgba(245,166,35,.09),transparent 75%),var(--bg2)}
+.verdict-card.purple{border-color:rgba(192,132,252,.38);background:linear-gradient(160deg,rgba(192,132,252,.09),transparent 75%),var(--bg2)}
+.verdict-label{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.verdict-card.green .verdict-label{color:#86efac}
+.verdict-card.blue .verdict-label{color:#9cc2ff}
+.verdict-card.amber .verdict-label{color:#ffcf8b}
+.verdict-card.purple .verdict-label{color:#ddb6ff}
+.verdict-value{font-size:19px;font-weight:750;line-height:1.3;margin-bottom:6px}
+.verdict-desc{font-size:12px;color:var(--text2);line-height:1.65}
+
+section{min-width:0;margin-bottom:58px;scroll-margin-top:72px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-wrap:wrap}
+.section-head h2{font-size:20px;line-height:1.3}
+.section-kicker{font:10px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:18px}
+.panel-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.panel-card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel-card p{font-size:13px;color:var(--text2);margin-bottom:12px}
+
+.metric-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.metric-row:last-child{border-bottom:none}
+.metric-name{color:var(--text2)}
+.metric-val{font-family:var(--mono);font-weight:600;text-align:right}
+
+.table-wrap{overflow:auto;max-inline-size:100%;max-block-size:min(540px,78vh);border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-bottom:16px;container-type:inline-size}
+.table-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+caption{caption-side:top;text-align:left;padding:12px 14px 8px;font:650 12px var(--mono);color:var(--text2);background:var(--bg2);border-bottom:1px solid var(--border)}
+thead th{position:sticky;inset-block-start:0;z-index:2;background:#1b202c;color:var(--text2);font-weight:650;font-size:12px;letter-spacing:.03em;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
+tbody th,tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tbody th{position:sticky;inset-inline-start:0;z-index:1;background:var(--bg2);font-weight:650;color:var(--text)}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+tbody tr:hover th,tbody tr:hover td{background:#1d2230}
+.num{font-family:var(--mono)}
+.good{color:var(--green);font-weight:650}
+.warn{color:var(--amber);font-weight:650}
+.bad{color:var(--red);font-weight:650}
+.muted{color:var(--text3)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font:700 11px var(--mono);white-space:nowrap}
+.badge.green{background:rgba(61,214,140,.12);color:var(--green);border:1px solid rgba(61,214,140,.3)}
+.badge.blue{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
+.badge.amber{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+.badge.red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.3)}
+.badge.purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.3)}
+.badge.gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+
+.quote-box{margin:16px 0;padding:15px 18px;border-left:4px solid var(--blue);background:rgba(79,142,247,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
+.quote-box strong{color:var(--text)}
+.quote-box.warn{border-left-color:var(--amber);background:rgba(245,166,35,.06)}
+.quote-box.green{border-left-color:var(--green);background:rgba(61,214,140,.06)}
+
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.rec-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.rec-box.green{border-color:rgba(61,214,140,.35);background:linear-gradient(180deg,rgba(61,214,140,.06),transparent 80%),var(--bg2)}
+.rec-box.amber{border-color:rgba(245,166,35,.35);background:linear-gradient(180deg,rgba(245,166,35,.06),transparent 80%),var(--bg2)}
+.rec-box h3{font-size:15px;margin-bottom:10px}
+.rec-box ul{padding-left:18px;color:var(--text2);font-size:13px}
+.rec-box li{margin-bottom:6px}
+
+footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;color:var(--text3);font-size:12px}
+
+@media (max-width:640px){
+  nav{padding:0 14px}
+  .wrap{padding:0 14px 64px}
+  .hero{padding:36px 0 22px}
+}
+</style>
+</head>
+<body>
+<body>
+<nav>
+  <a class="nav-home" href="/">← 首页</a>
+  <div class="nav-title">skyline-jp <span>综合质量体检报告</span></div>
+  <div class="nav-links">
+    <a href="#overview">总览</a>
+    <a href="#ip">IPQuality</a>
+    <a href="#net">NetQuality</a>
+    <a href="#route">路由与测速</a>
+    <a href="#hw">HardwareQuality</a>
+    <a href="#advice">使用建议</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero" id="overview">
+    <div class="eyebrow">VPS QUALITY BENCHMARK · 2026-12-20 CST</div>
+    <h1>Skyline 日本 VPS 综合质量体检报告</h1>
+    <p>
+      对 <code>skyline-jp</code>（Skyline Connect 日本精简 VPS I 型 · 东京 · <code>AS216211 Cyberverse LLC</code> · KVM 1C / 929MB / 8G · Debian 13）执行
+      <strong>IPQuality</strong>、<strong>NetQuality</strong>、<strong>HardwareQuality</strong> 三套基准脚本，并补充 nexttrace 双向路由追踪与 iperf3 到杭州移动的下行实测。
+    </p>
+
+    <div class="meta-bar">
+      <strong>实例指纹：</strong>IPv4 <code>212.135.215.175</code> · IPv6 <code>2a13:edc0:25:a9::a</code> · 主机 <code>vps-15455-456271.skylineconnect.io</code> · AMD EPYC 7R13（1C）· 929 MB RAM · 8 GB 盘 · 10000 Mbps 口 / 2048 GB 月流量<br>
+      <strong>订单信息：</strong>订单号 <code>B1797692711118</code> · 首购 · 月付 VPS · <code>$3.50/月</code> · 支付宝已支付 <code>2026-12-19 23:05:11</code> · 开始 <code>2026-12-19</code> · 到期 <code>2027-01-18</code><br>
+      <strong>测试时间与口径：</strong>2026-12-19 23:56 – 2026-12-20 02:37 CST，三项脚本串行执行；调优后 <code>bbr</code> + <code>fq</code>，IPv4 优先（<code>/etc/gai.conf</code>）。
+      <div class="legend">
+        <span class="chip green">移动 CMI 优化 · 去程 CMI 东京</span>
+        <span class="chip blue">回程 CMNET（上海移动）</span>
+        <span class="chip amber">去程末段 SoftBank BBTEC 接入</span>
+        <span class="chip purple">HQ 18121 · Top 1.4%</span>
+      </div>
+    </div>
+
+    <div class="report-links">
+      <a class="report-btn" href="https://Report.Check.Place/ip/1X8DUL115.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP</span>IPQuality 原报告 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/net/3C8XIEM4S.svg" target="_blank" rel="noopener"><span class="tag-mini blue">NET v4</span>NetQuality 原报告 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/hardware/3FXJN3DG2.svg" target="_blank" rel="noopener"><span class="tag-mini purple">HW</span>HardwareQuality 原报告 ↗</a>
+      <a class="report-btn" href="https://browser.geekbench.com/v5/cpu/24924852" target="_blank" rel="noopener"><span class="tag-mini purple">GB5</span>Geekbench 5 详情 ↗</a>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <div class="verdict-card green">
+      <div class="verdict-label">线路定位</div>
+      <div class="verdict-value">移动 CMI 优化 · 移动快乐机</div>
+      <div class="verdict-desc">去程杭州移动 → 上海移动 CMNET → CMI 东京 → SoftBank BBTEC → Cyberverse；回程经上海移动 CMNET 进，不经 CMI，也不走软银。</div>
+    </div>
+    <div class="verdict-card blue">
+      <div class="verdict-label">国际带宽</div>
+      <div class="verdict-value">东京 3.3 Gbps / 香港 1.7 Gbps</div>
+      <div class="verdict-desc">NetQuality 国际互联接收：东京 3372 Mbps（9ms）、香港 1672 Mbps（47ms）、洛杉矶 726 Mbps、阿姆斯特丹 599 Mbps；本地 Speedtest 东京 695 Mbps 下行 / 438 Mbps 上行。</div>
+    </div>
+    <div class="verdict-card amber">
+      <div class="verdict-label">到杭州移动下行</div>
+      <div class="verdict-value">~50 Mbps（iperf3 实测）</div>
+      <div class="verdict-desc">iperf3 -R 从 Skyline 回到 r5c（杭州移动宽带）：单流/4/8 并发接收稳定约 46–51 Mbps；加大窗口至 16MB 仍无变化，瓶颈在回程绕上海 CMNET（RTT ~151ms），非 TCP 窗口。</div>
+    </div>
+    <div class="verdict-card purple">
+      <div class="verdict-label">IP 与硬件</div>
+      <div class="verdict-value">广播 IP · HQ 前 1.4%</div>
+      <div class="verdict-desc">MaxMind 注册地 GB / 使用地 JP，IP 类型识别为机房（4 库）；IPv4 解锁 TikTok/Disney+/Netflix/YouTube/Amazon/ChatGPT（原生 JP）。硬件 AMD EPYC 7R13 1C，GB5 单核 718，顺序盘速 2.4 GB/s。</div>
+    </div>
+  </div>
+
+  <!-- 1. IPQuality -->
+  <section id="ip">
+    <div class="section-head">
+      <h2>一、IPQuality 体检（IP 质量与流媒体 / AI 解锁）</h2>
+      <span class="section-kicker">xykt/IPQuality · v2026-12-12 · <a href="https://Report.Check.Place/ip/1X8DUL115.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>IPv4 · <code>212.135.215.175</code> <span class="badge amber">广播 IP</span></h3>
+        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS216211 · Cyberverse LLC</span></div>
+        <div class="metric-row"><span class="metric-name">使用地 / 注册地</span><span class="metric-val">[JP] 日本 · [GB] 英国（MaxMind 坐标偏伦敦）</span></div>
+        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">机房（IPinfo/ipregistry/ipapi/IP2L 全部）</span></div>
+        <div class="metric-row"><span class="metric-name">风险评分</span><span class="metric-val">IP2Location 99 高 / Scamalytics 0 / ipapi 0.00% / AbuseIPDB 0</span></div>
+        <div class="metric-row"><span class="metric-name">风险因子</span><span class="metric-val">IP2L/ipregistry/IPWHOIS 标 VPN/代理 · 服务器 是</span></div>
+        <div class="metric-row"><span class="metric-name">黑名单库（423 有效）</span><span class="metric-val good">正常 413 · 已标记 10 · 黑名单 0</span></div>
+        <div class="metric-row"><span class="metric-name">25 端口出站</span><span class="metric-val muted">占用（本地 25 端口在监听）</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>IPv6 · <code>2a13:edc0:25:a9::a</code> <span class="badge amber">同段广播</span></h3>
+        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS216211 · Cyberverse LLC（IPv6 路径显示 AS218737 SP Networking）</span></div>
+        <div class="metric-row"><span class="metric-name">使用地</span><span class="metric-val">[JP] 日本 · 东京 · Asia/Tokyo</span></div>
+        <div class="metric-row"><span class="metric-name">Prefix</span><span class="metric-val">212.135.208.0/21（GTT 分配 AS3257 → AS216211）</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 解锁</span><span class="metric-val">报告以 IPv4 为主；IPv6 亦可解 YouTube / Netflix / Disney+ / ChatGPT（JP 原生）</span></div>
+        <div class="metric-row"><span class="metric-name">回程表现</span><span class="metric-val">移动 IPv6 经 CMI 东京直入 AS218737</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-unlock">
+      <table>
+        <caption id="cap-unlock">流媒体与 AI 服务解锁对照（IPv4 · 原生 JP）</caption>
+        <thead>
+          <tr><th>服务商</th><th>状态</th><th>地区 / 方式</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>TikTok</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Disney+</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Netflix</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>YouTube</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Amazon Prime Video</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Reddit</th><td><span class="badge amber">受约束</span></td><td>[JP] 原生</td></tr>
+          <tr><th>ChatGPT</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box warn">
+      <strong>IP 画像：</strong>AS216211 属于广播 IP（MaxMind 注册英国、使用日本），多个风险库标记为机房 + VPN/代理，IP2Location 风险分 99；社区黑名单 0。适合<strong>流媒体落地与轻量代理</strong>，对 AI 风控严格的场景（MetaAI、部分银行）需谨慎。
+    </div>
+  </section>
+
+  <!-- 2. NetQuality -->
+  <section id="net">
+    <div class="section-head">
+      <h2>二、NetQuality 网络质量（BGP · 三网延迟 · 国际互联）</h2>
+      <span class="section-kicker">xykt/NetQuality · v2026-12-12 · <a href="https://Report.Check.Place/net/3C8XIEM4S.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>BGP 与本机策略</h3>
+        <div class="metric-row"><span class="metric-name">注册信息</span><span class="metric-val">RIPE · AS216211 · 212.135.208.0/21</span></div>
+        <div class="metric-row"><span class="metric-name">注册 / 修改日期</span><span class="metric-val">2025-09-18 / 2026-04-27</span></div>
+        <div class="metric-row"><span class="metric-name">地区 / 地址</span><span class="metric-val">[JP] Japan · Lewes, US（GTT 分配）</span></div>
+        <div class="metric-row"><span class="metric-name">NAT 类型</span><span class="metric-val">开放网络无 NAT</span></div>
+        <div class="metric-row"><span class="metric-name">拥塞控制 / 队列</span><span class="metric-val">bbr · fq（eth0 root qdisc）</span></div>
+        <div class="metric-row"><span class="metric-name">TCP 缓冲</span><span class="metric-val">rmem 4096 87380 48711680 · wmem 4096 65536 48711680</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>本厂实测摘要</h3>
+        <div class="metric-row"><span class="metric-name">三网 TCP 大包延迟</span><span class="metric-val">电信 ~160–200ms / 联通 ~170–230ms / 移动 ~150–200ms（各省）</span></div>
+        <div class="metric-row"><span class="metric-name">回程路由</span><span class="metric-val">NextTrace API 对三网 NoData（中间跳 ICMP 被过滤）</span></div>
+        <div class="metric-row"><span class="metric-name">自测回程（nexttrace 手工）</span><span class="metric-val">上海移动 221.183.89.x → 杭州移动，~151ms</span></div>
+        <div class="metric-row"><span class="metric-name">国内测速（NetQuality）</span><span class="metric-val bad">ERROR（外部 speedtest 节点不可用）</span></div>
+        <div class="metric-row"><span class="metric-name">本地 Speedtest 东京</span><span class="metric-val good">下行 695 Mbps · 上行 438 Mbps · ping 1.25ms</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-intl">
+      <table>
+        <caption id="cap-intl">国际互联实测（NetQuality · 发送 / 接收 Mbps · 延迟 ms）</caption>
+        <thead>
+          <tr><th>目的地</th><th>延迟</th><th>发送 Mbps</th><th>接收 Mbps</th><th>重传</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>东京</th><td class="num good">9 ms</td><td class="num">4924</td><td class="num good">3372</td><td class="num">9k / 2k</td></tr>
+          <tr><th>香港</th><td class="num">47 ms</td><td class="num">2260</td><td class="num good">1672</td><td class="num">4k / 5k</td></tr>
+          <tr><th>新加坡</th><td class="num">85 ms</td><td class="num">807</td><td class="num bad">0</td><td class="num">18k / 25</td></tr>
+          <tr><th>悉尼</th><td class="num">101 ms</td><td class="num">128</td><td class="num">531</td><td class="num">9k / 0</td></tr>
+          <tr><th>洛杉矶</th><td class="num">182 ms</td><td class="num">372</td><td class="num">726</td><td class="num">12k / 279</td></tr>
+          <tr><th>纽约</th><td class="num">151 ms</td><td class="num bad">ERROR</td><td class="num">156</td><td class="num">— / 0</td></tr>
+          <tr><th>法兰克福</th><td class="num">244 ms</td><td class="num">65</td><td class="num">84</td><td class="num">23 / 274</td></tr>
+          <tr><th>伦敦</th><td class="num">265 ms</td><td class="num">90</td><td class="num">430</td><td class="num">6k / 0</td></tr>
+          <tr><th>阿姆斯特丹</th><td class="num">234 ms</td><td class="num">394</td><td class="num">599</td><td class="num">1k / 0</td></tr>
+          <tr><th>圣保罗</th><td class="num">272 ms</td><td class="num bad">ERROR</td><td class="num bad">ERROR</td><td class="num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. 路由与测速 -->
+  <section id="route">
+    <div class="section-head">
+      <h2>三、路由追踪与回程测速（nexttrace · iperf3）</h2>
+      <span class="section-kicker">杭州移动宽带（r5c PPPoE）↔ Skyline 东京</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>去程 · 杭州移动 → Skyline IPv4</h3>
+        <div class="metric-row"><span class="metric-name">本地接入</span><span class="metric-val">杭州移动 AS56041（120.199.x / 117.148.x）</span></div>
+        <div class="metric-row"><span class="metric-name">国内骨干</span><span class="metric-val">浙江移动 → 上海移动 AS9808（221.183.89.x）~8–12ms</span></div>
+        <div class="metric-row"><span class="metric-name">国际段</span><span class="metric-val">CMI 东京 AS58453（223.120.x / 223.118.x）~41ms</span></div>
+        <div class="metric-row"><span class="metric-name">落地接入</span><span class="metric-val">SoftBank BBTEC AS17676（221.111.202.237）~41ms</span></div>
+        <div class="metric-row"><span class="metric-name">目标</span><span class="metric-val">Skyline AS216211（212.135.215.175）~153ms</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>回程 · Skyline → 杭州移动</h3>
+        <div class="metric-row"><span class="metric-name">网关</span><span class="metric-val">82.40.42.1（AS216211，东京）</span></div>
+        <div class="metric-row"><span class="metric-name">回程骨干</span><span class="metric-val">上海移动 AS9808（221.183.89.33 / .69）~145–151ms</span></div>
+        <div class="metric-row"><span class="metric-name">到达</span><span class="metric-val">杭州移动 AS56041（120.199.254.157）~151ms</span></div>
+        <div class="metric-row"><span class="metric-name">是否经过 CMI</span><span class="metric-val bad">否（CMI 只在去程）</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 去程</span><span class="metric-val">CMI 东京 → AS218737（SP Networking）~153ms</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-iperf">
+      <table>
+        <caption id="cap-iperf">iperf3 -R（Skyline 接收 = 下行）→ r5c 杭州移动 IPv6</caption>
+        <thead>
+          <tr><th>模式</th><th>sender（r5c 发）</th><th>receiver（Skyline 收）</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>单流 默认窗口 6s</th><td class="num">72 Mbps</td><td class="num warn">46 Mbps</td><td>0 重传</td></tr>
+          <tr><th>4 并发 8s</th><td class="num">71 Mbps</td><td class="num warn">50 Mbps</td><td>SUM</td></tr>
+          <tr><th>单流 -w 8M</th><td class="num">59 Mbps</td><td class="num warn">48 Mbps</td><td>大窗口无提升</td></tr>
+          <tr><th>8 并发 -w 4M</th><td class="num">109 Mbps</td><td class="num warn">51 Mbps</td><td>SUM</td></tr>
+          <tr><th>单流 -w 16M 15s</th><td class="num">66 Mbps</td><td class="num warn">51 Mbps</td><td>稳态</td></tr>
+          <tr><th>4 并发 -w 8M 12s</th><td class="num">87 Mbps</td><td class="num warn">50 Mbps</td><td>SUM</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box">
+      <strong>结论：</strong>加大窗口与并发后 receiver 仍稳定在约 <strong>50 Mbps</strong>，瓶颈不在 TCP 窗口，而在 Skyline → 上海移动 CMNET → 杭州移动 的回程路径（RTT ~151ms）。Skyline 本机已调到 <code>bbr</code> + <code>fq</code>，进一步优化空间有限。
+    </div>
+  </section>
+
+  <!-- 4. HardwareQuality -->
+  <section id="hw">
+    <div class="section-head">
+      <h2>四、HardwareQuality 硬件与基准测评</h2>
+      <span class="section-kicker">xykt/HardwareQuality · <a href="https://Report.Check.Place/hardware/3FXJN3DG2.svg" target="_blank" rel="noopener">原报告 ↗</a> · <a href="https://browser.geekbench.com/v5/cpu/24924852" target="_blank" rel="noopener">GB5 ↗</a></span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>CPU 与系统规格</h3>
+        <div class="metric-row"><span class="metric-name">虚拟化 / 架构</span><span class="metric-val">KVM · x86_64</span></div>
+        <div class="metric-row"><span class="metric-name">CPU 型号</span><span class="metric-val">AMD EPYC 7R13 48-Core（1C1T @ 2.65GHz）</span></div>
+        <div class="metric-row"><span class="metric-name">指令集</span><span class="metric-val good">AES-NI ✔ · AVX2 ✔ · BMI1/2 ✔</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench CPU 单线程</span><span class="metric-val good">3168.17</span></div>
+        <div class="metric-row"><span class="metric-name">Geekbench 5</span><span class="metric-val">单核 718 / 多核 696</span></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>内存与 HQ 综合评分</h3>
+        <div class="metric-row"><span class="metric-name">内存容量</span><span class="metric-val">929 MB（已用 293 MB / 31%）</span></div>
+        <div class="metric-row"><span class="metric-name">超开指标</span><span class="metric-val">气球回收 ✔ · KSM 复用 ✘</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench 内存</span><span class="metric-val good">读 31.9 GB/s · 写 17.0 GB/s · 198ns</span></div>
+        <div class="metric-row"><span class="metric-name">硬盘容量</span><span class="metric-val">7.9 GB（已用 1.5 GB / 18%）</span></div>
+        <div class="metric-row"><span class="metric-name">HQ 加权总分</span><span class="metric-val good">18121（前 1.4%：CPU 10087 / 内存 6756 / 盘 1278）</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-fio">
+      <table>
+        <caption id="cap-fio">Fio 硬盘性能实测（vda3）</caption>
+        <thead>
+          <tr><th>测试项</th><th>RND4K / Q1</th><th>RND4K / Q32</th><th>SEQ1M / Q1</th><th>SEQ1M / Q8</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>读取</th><td class="num">9.37 MB/s (2.4k IOPS)</td><td class="num">267 MB/s (68k IOPS)</td><td class="num">482 MB/s (481)</td><td class="num good">2490 MB/s (2.5k)</td></tr>
+          <tr><th>写入</th><td class="num">6.04 MB/s (1.5k IOPS)</td><td class="num">152 MB/s (39k IOPS)</td><td class="num">360 MB/s (360)</td><td class="num good">2429 MB/s (2.4k)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. Usage Advice -->
+  <section id="advice">
+    <div class="section-head">
+      <h2>五、定位结论与使用建议</h2>
+      <span class="section-kicker">ROUTING &amp; ROLE RECOMMENDATION</span>
+    </div>
+
+    <div class="rec-grid">
+      <div class="rec-box green">
+        <h3>推荐定位：移动用户的流媒体 / 轻量落地机</h3>
+        <ul>
+          <li><strong>移动宽带友好</strong>：去程 CMI 东京 + SoftBank 接入，杭州移动到 Skyline 41ms（CMI 东京）；IPv4/IPv6 双栈可用。</li>
+          <li><strong>流媒体/AI 解锁完整</strong>：YouTube、Netflix、Disney+、TikTok、Amazon、ChatGPT 均为 JP 原生。</li>
+          <li><strong>国际带宽充裕</strong>：东京 3.3 Gbps、香港 1.7 Gbps，本地测速近 700 Mbps，适合做落地出口。</li>
+        </ul>
+      </div>
+
+      <div class="rec-box amber">
+        <h3>避坑与注意事项</h3>
+        <ul>
+          <li><strong>回程不是 CMI / 软银</strong>：回程经上海移动 CMNET，到杭州移动 ~151ms，实测下行约 50 Mbps；大流量或高并发下载建议搭配前置中转。</li>
+          <li><strong>电信不友好</strong>：NetQuality 各省三网延迟中电信普遍 160–200ms，且社区反馈电信基本不可用。</li>
+          <li><strong>机房 IP 风险</strong>：IP2Location 风险 99、多库标 VPN/代理；MetaAI 等风控严的服务可能受限。</li>
+          <li><strong>资源较小</strong>：1C / 929MB / 8GB，只适合轻量代理与流媒体解锁，不跑重负载。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quote-box">
+      <strong>一句话总结：</strong><code>skyline-jp</code> 是一台<strong>移动 CMI 优化的日本东京落地机</strong>（去程 CMI + SoftBank 接入，回程 CMNET 绕上海，RTT ~151ms），国际带宽充裕、流媒体/JP AI 解锁完整，适合移动用户的流媒体与轻量代理；回程到杭州移动约 50 Mbps，不适合大流量直连。
+    </div>
+  </section>
+
+  <footer>
+    <p>Skyline 日本 VPS 综合质量体检报告 · 实测数据采集于 2026-12-19 ~ 2026-12-20 CST · NanoPi R5C Gateway Lab</p>
+    <p><a href="./vps-taxi-quality-report.html">对照阅读：vps.taxi 综合质量体检报告 →</a> · <a href="./bage-hk-quality-report.html">bage-hk 综合质量体检报告 →</a></p>
+  </footer>
+</div>
+</body>
+</html>

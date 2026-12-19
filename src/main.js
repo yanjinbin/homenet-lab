@@ -37,6 +37,14 @@ const docs = [
     tagColor: '#3dd68c',
   },
   {
+    title: 'Skyline 日本 VPS 综合质量体检报告',
+    subtitle: 'IPQuality · NetQuality · HardwareQuality · 路由与回程测速',
+    desc: 'AS216211 Cyberverse 东京精简 VPS I 型实测：移动 CMI 去程（CMI 东京 + SoftBank 接入）、回程经上海移动 CMNET ~151ms，国际带宽 3.3 Gbps，流媒体/AI JP 原生解锁，HQ 18121（Top 1.4%）',
+    href: '/skyline-jp-quality-report.html',
+    tag: '实测',
+    tagColor: '#3dd68c',
+  },
+  {
     title: 'v.ps · VPS.Taxi · PEER739 · PEER1237 四组线路专项',
     subtitle: 'v4 / v6 直连 · MTR · NextTrace · NodeSeek 长测口径对账',
     desc: '逐组拆解 v.ps、VPS.Taxi、PEER739 与 PEER1237：v.ps v4 走 CMIN2 法兰克福，v6 绕 CMI/HE 且 16.7% 丢包；VPS.Taxi 双栈 CMIN2；PEER739 绕路丢包；PEER1237 仅在源配置且 Reality 端口未连通',
