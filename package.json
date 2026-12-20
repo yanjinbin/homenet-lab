@@ -1,12 +1,12 @@
 {
-  "name": "router-docs",
+  "name": "homenet-lab",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:pages": "vite build --base=/router-docs/ && node scripts/rebase-dist.mjs dist /router-docs/",
+    "build:pages": "vite build --base=/homenet-lab/ && node scripts/rebase-dist.mjs dist /homenet-lab/",
     "preview": "vite preview"
   },
   "devDependencies": {

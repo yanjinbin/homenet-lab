@@ -254,25 +254,21 @@ document.querySelector('#app').innerHTML = `
         <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>
         <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
       </svg>
-      NanoPi R5C Gateway Lab
+      HomeNet Lab
     </div>
     <div class="header-actions">
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换浅色或深色主题">
         <span class="mode-dark">🌙 深色</span>
         <span class="mode-light">☀️ 浅色</span>
       </button>
-      <a class="status-badge" href="https://www.ilanzou.com/s/QOIXYvaw" target="_blank" rel="noopener" data-tip="访问密码：小区门牌号">
-        <span class="dot"></span>固件 + Mihomo 文件 ↗
-      </a>
     </div>
   </div>
 </header>
 
 <main>
   <div class="hero">
-    <h1>NanoPi R5C Gateway Lab</h1>
-    <p>ImmortalWrt 25.12.1 · 4GB RAM + 64GB eMMC · Nikki / Mihomo · 家庭网络改造资料库</p>
-    <p class="hero-note">📦 配套资料：<a href="https://www.ilanzou.com/s/QOIXYvaw" target="_blank" rel="noopener">固件 + Mihomo 配置下载</a> · 访问密码为小区门牌号 🙂</p>
+    <h1>HomeNet Lab</h1>
+    <p>ImmortalWrt 25.12.2 · Nikki / Mihomo · 家庭网络改造与线路实测资料库</p>
     <p class="hero-note">R5C 官方资料：<a href="https://wiki.friendlyelec.com/wiki/index.php/NanoPi_R5C/zh" target="_blank" rel="noopener">FriendlyELEC Wiki</a> · <a href="http://www.friendlyelec.com.cn/nanopi-R5C.asp" target="_blank" rel="noopener">产品页</a></p>
   </div>
 
@@ -291,7 +287,7 @@ document.querySelector('#app').innerHTML = `
   </div>
 
   <footer>
-    <p>NanoPi R5C · ImmortalWrt 25.12.1 · Nikki（Mihomo）· 持续稳定运行</p>
+    <p>HomeNet Lab · NanoPi R5C · ImmortalWrt 25.12.2 · Nikki（Mihomo）· 持续稳定运行</p>
   </footer>
 </main>
 `
