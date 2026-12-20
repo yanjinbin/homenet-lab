@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="vps.taxi 东京 1G（taxi-jp-softbank · AS149513 Vertex Connectivity LLC）综合质量体检报告：IPQuality、NetQuality、TcpQuality --all、HardwareQuality 四合一串行实测，以及 R5C 杭州移动双向 SoftBank+CMI 路由与 iperf3 232 Mbps 下行实测。">
+<title>vps.taxi 东京 1G（SoftBank）综合质量体检报告 · IP / 网络 / TCP / 硬件</title>
+<style>
+:root{
+  color-scheme: only dark;
+  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2333;--bg-card:#141721;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
+  --text:#e8eaf0;--text2:#9aa0b4;--text3:#687089;
+  --blue:#4f8ef7;--green:#3dd68c;--amber:#f5a623;--red:#f06060;--purple:#c084fc;--cyan:#39c6dc;
+  --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.72;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.9em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:#c9d1d9}
+
+nav{position:sticky;top:0;z-index:100;height:52px;padding:0 24px;display:flex;align-items:center;gap:14px;background:rgba(15,17,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-home{font-size:12px;font-weight:650;color:#fff;text-decoration:none;padding:5px 12px;background:var(--blue);border-radius:6px;white-space:nowrap}
+.nav-home:hover{text-decoration:none;filter:brightness(1.08)}
+.nav-title{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-title span{color:var(--green)}
+.nav-links{margin-left:auto;display:flex;height:52px;overflow-x:auto}
+.nav-links a{display:flex;align-items:center;padding:0 12px;border-bottom:2px solid transparent;color:var(--text2);font-size:12px;text-decoration:none;white-space:nowrap}
+.nav-links a:hover{color:var(--text);border-bottom-color:var(--green)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+.hero{padding:52px 0 28px}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.hero h1{font-size:clamp(26px,4.5vw,40px);line-height:1.2;letter-spacing:-.025em;margin-bottom:14px}
+.hero p{max-width:880px;color:var(--text2);font-size:14px;line-height:1.8}
+
+.meta-bar{margin:20px 0 0;padding:16px 18px;border:1px solid var(--border2);border-left:3px solid var(--green);border-radius:0 10px 10px 0;background:rgba(61,214,140,.05);font-size:12.5px;color:var(--text2);line-height:1.85}
+.meta-bar strong{color:var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:rgba(255,255,255,.03)}
+.chip::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.green{color:#86efac;border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.1)}
+.chip.blue{color:#9cc2ff;border-color:rgba(79,142,247,.45);background:rgba(79,142,247,.1)}
+.chip.amber{color:#ffcf8b;border-color:rgba(245,166,35,.45);background:rgba(245,166,35,.1)}
+.chip.purple{color:#ddb6ff;border-color:rgba(192,132,252,.45);background:rgba(192,132,252,.1)}
+
+.report-links{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+.report-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font:600 12px var(--sans);transition:border-color .18s,background .18s}
+.report-btn:hover{border-color:var(--blue);background:rgba(79,142,247,.12);text-decoration:none}
+.report-btn .tag-mini{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:rgba(79,142,247,.18);color:#9cc2ff}
+.report-btn .tag-mini.green{background:rgba(61,214,140,.18);color:#86efac}
+.report-btn .tag-mini.amber{background:rgba(245,166,35,.18);color:#ffcf8b}
+.report-btn .tag-mini.purple{background:rgba(192,132,252,.18);color:#ddb6ff}
+
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0 46px}
+.verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.verdict-card.green{border-color:rgba(61,214,140,.38);background:linear-gradient(160deg,rgba(61,214,140,.09),transparent 75%),var(--bg2)}
+.verdict-card.blue{border-color:rgba(79,142,247,.38);background:linear-gradient(160deg,rgba(79,142,247,.09),transparent 75%),var(--bg2)}
+.verdict-card.amber{border-color:rgba(245,166,35,.38);background:linear-gradient(160deg,rgba(245,166,35,.09),transparent 75%),var(--bg2)}
+.verdict-card.purple{border-color:rgba(192,132,252,.38);background:linear-gradient(160deg,rgba(192,132,252,.09),transparent 75%),var(--bg2)}
+.verdict-label{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.verdict-card.green .verdict-label{color:#86efac}
+.verdict-card.blue .verdict-label{color:#9cc2ff}
+.verdict-card.amber .verdict-label{color:#ffcf8b}
+.verdict-card.purple .verdict-label{color:#ddb6ff}
+.verdict-value{font-size:19px;font-weight:750;line-height:1.3;margin-bottom:6px}
+.verdict-desc{font-size:12px;color:var(--text2);line-height:1.65}
+
+section{min-width:0;margin-bottom:58px;scroll-margin-top:72px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px;flex-wrap:wrap}
+.section-head h2{font-size:20px;line-height:1.3}
+.section-kicker{font:10px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:18px}
+.panel-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.panel-card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel-card p{font-size:13px;color:var(--text2);margin-bottom:12px}
+
+.metric-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.metric-row:last-child{border-bottom:none}
+.metric-name{color:var(--text2)}
+.metric-val{font-family:var(--mono);font-weight:600;text-align:right}
+
+.table-wrap{overflow:auto;max-inline-size:100%;max-block-size:min(540px,78vh);border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-bottom:16px;container-type:inline-size}
+.table-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+caption{caption-side:top;text-align:left;padding:12px 14px 8px;font:650 12px var(--mono);color:var(--text2);background:var(--bg2);border-bottom:1px solid var(--border)}
+thead th{position:sticky;inset-block-start:0;z-index:2;background:#1b202c;color:var(--text2);font-weight:650;font-size:12px;letter-spacing:.03em;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
+tbody th,tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tbody th{position:sticky;inset-inline-start:0;z-index:1;background:var(--bg2);font-weight:650;color:var(--text)}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+tbody tr:hover th,tbody tr:hover td{background:#1d2230}
+.num{font-family:var(--mono)}
+.good{color:var(--green);font-weight:650}
+.warn{color:var(--amber);font-weight:650}
+.bad{color:var(--red);font-weight:650}
+.muted{color:var(--text3)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font:700 11px var(--mono);white-space:nowrap}
+.badge.green{background:rgba(61,214,140,.12);color:var(--green);border:1px solid rgba(61,214,140,.3)}
+.badge.blue{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
+.badge.amber{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+.badge.red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.3)}
+.badge.purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.3)}
+.badge.gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+
+.trace-box{background:#12151f;border:1px solid var(--border);border-radius:10px;padding:16px 18px;font-family:var(--mono);font-size:12px;line-height:1.75;color:#cbd5e1;overflow-x:auto;margin-bottom:16px}
+.trace-box .hop-hi{color:var(--green);font-weight:700}
+.trace-box .hop-sb{color:#ffcf8b;font-weight:700}
+.trace-box .hop-dim{color:var(--text3)}
+
+.quote-box{margin:16px 0;padding:15px 18px;border-left:4px solid var(--blue);background:rgba(79,142,247,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
+.quote-box strong{color:var(--text)}
+.quote-box.warn{border-left-color:var(--amber);background:rgba(245,166,35,.06)}
+.quote-box.green{border-left-color:var(--green);background:rgba(61,214,140,.06)}
+
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.rec-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.rec-box.green{border-color:rgba(61,214,140,.35);background:linear-gradient(180deg,rgba(61,214,140,.06),transparent 80%),var(--bg2)}
+.rec-box.amber{border-color:rgba(245,166,35,.35);background:linear-gradient(180deg,rgba(245,166,35,.06),transparent 80%),var(--bg2)}
+.rec-box h3{font-size:15px;margin-bottom:10px}
+.rec-box ul{padding-left:18px;color:var(--text2);font-size:13px}
+.rec-box li{margin-bottom:8px;line-height:1.65}
+
+footer{border-top:1px solid var(--border);padding-top:24px;color:var(--text3);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+@media (max-width:640px){
+  nav{padding:0 14px}
+  .wrap{padding:0 14px 64px}
+  .hero{padding:36px 0 22px}
+}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-home" href="./">← 文档首页</a>
+  <div class="nav-title"><span>taxi-jp-softbank</span> 综合质量体检报告</div>
+  <div class="nav-links">
+    <a href="#ip">IPQuality</a>
+    <a href="#net">NetQuality</a>
+    <a href="#tcp">TcpQuality</a>
+    <a href="#r5c">R5C 双向实测</a>
+    <a href="#hw">HardwareQuality</a>
+    <a href="#verdict">定位建议</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="eyebrow">AS149513 · VERTEX CONNECTIVITY LLC · TOKYO 2 (TAXI-JP-5USD)</div>
+    <h1>vps.taxi 东京 1G（SoftBank）综合质量体检报告</h1>
+    <p>
+      基于 2026-12-20 23:51 – 2026-12-21 00:32 CST 串行实测汇总：完整覆盖 <code>IPQuality</code>、<code>NetQuality</code>、<code>TcpQuality --all</code>、<code>HardwareQuality</code> 四合一体检，并补充 <strong>R5C 杭州移动双向 NextTrace 路由</strong> 与 <strong>iperf3 下行实测</strong>，对照同地区 <code>skyline-jp</code>。
+    </p>
+    <div class="meta-bar">
+      <strong>实例指纹：</strong><code>taxi-jp-5usd</code>（东京 2 号 · 订阅组 <code>taxi-jp-softbank</code>） · IPv4 <code>185.220.197.119</code>（纯 IPv4） · Debian 13（<code>6.12.111+deb13-cloud-amd64</code>） · Intel Xeon Gold 6138 1C / 968 MB RAM / 15 GB 盘 · 1000 Mbps 口 / 2 TB 月流量 · <code>$5.00/月</code><br>
+      <strong>运行基线：</strong><code>bbr</code> + <code>fq</code>，<code>rmem_max/wmem_max = 4 MiB</code>；<code>sing-box 1.14.10</code> 三协议入站（Hy2 <code>443/udp</code> → TUIC <code>8443/udp</code> → AnyTLS <code>443/tcp</code>），优选 SNI <code>www.docomo.ne.jp</code>（东京 CloudFront 1.23ms）。
+      <div class="legend">
+        <span class="chip green">双向对称 SoftBank BBTEC + CMI</span>
+        <span class="chip green">R5C 杭州移动单流 232 Mbps</span>
+        <span class="chip blue">国际 Apple 988.6 Mbps · 0% 重传</span>
+        <span class="chip purple">全库 0 风险 · 全解锁 · HQ Top 1.0%</span>
+      </div>
+    </div>
+
+    <div class="report-links">
+      <a class="report-btn" href="https://Report.Check.Place/ip/3AU89ZSKR.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP v4</span>IPQuality 原报告 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/net/2OF3AX54X.svg" target="_blank" rel="noopener"><span class="tag-mini">Net v4</span>NetQuality 原报告 ↗</a>
+      <a class="report-btn" href="https://tcpquality.ibsgss.uk/r/tGcraQizOi" target="_blank" rel="noopener"><span class="tag-mini amber">TCP</span>TcpQuality --all ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/hardware/25FDAV9MY.svg" target="_blank" rel="noopener"><span class="tag-mini purple">HW</span>HardwareQuality 原报告 ↗</a>
+      <a class="report-btn" href="https://browser.geekbench.com/v5/cpu/24927665" target="_blank" rel="noopener"><span class="tag-mini purple">GB5</span>Geekbench 5 详情 ↗</a>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <div class="verdict-card green">
+      <div class="verdict-label">01 · 杭州移动实测</div>
+      <div class="verdict-value">单流 232 Mbps · 51 ms</div>
+      <div class="verdict-desc">R5C 杭州移动 <code>iperf3 -R</code> 单流接收 232 Mbps（峰值 262 Mbps，8 秒仅 6 次重传），4 并发 213 Mbps；比 <code>skyline-jp</code>（~50 Mbps）快 4.6 倍。</div>
+    </div>
+    <div class="verdict-card blue">
+      <div class="verdict-label">02 · 路由特征</div>
+      <div class="verdict-value">双向 SoftBank + CMI</div>
+      <div class="verdict-desc">去程 <code>CMNET → CMI 东京 → SoftBank BBTEC → BBIX</code>，回程 <code>BBIX → SoftBank BBTEC → CMI 上海 → 浙江移动</code>，双向对称直连（40–65ms），Hy2 实测 46ms。</div>
+    </div>
+    <div class="verdict-card purple">
+      <div class="verdict-label">03 · IP 洁净度 & 解锁</div>
+      <div class="verdict-value">四库全 0 · 全原生解锁</div>
+      <div class="verdict-desc">IP2Location / Scamalytics / ipapi / AbuseIPDB 全 0 风险，423 黑名单库 0 黑名单；TikTok / Disney+ / Netflix / AmazonPV / ChatGPT 原生 JP，YouTube 原生 US 不送中。</div>
+    </div>
+    <div class="verdict-card amber">
+      <div class="verdict-label">04 · 三网差异与硬件</div>
+      <div class="verdict-value">浙江/广东移动强 · 163 一般</div>
+      <div class="verdict-desc">全国回程为电信 163 / 联通 4837 / 移动 CMI；电信 163 与北上移动晚间有 13–14% 重传，但浙江移动/广东移动 0% 重传。Xeon 6138 1C / 968MB，HQ 16431（Top 1.0%）。</div>
+    </div>
+  </div>
+
+  <!-- 1. IPQuality -->
+  <section id="ip">
+    <div class="section-head">
+      <h2>一、IPQuality 体检（IP 洁净度与流媒体 / AI 解锁）</h2>
+      <span class="section-kicker">AS149513 · IPV4 ONLY · 2026-12-20 23:51 CST</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>IPv4 · 185.220.197.119 <span class="badge green">极低风险 · 广播 IP</span></h3>
+        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS149513 · Vertex Connectivity LLC</span></div>
+        <div class="metric-row"><span class="metric-name">MaxMind 注册 / 使用地</span><span class="metric-val">注册 LV（拉脱维亚）· 使用 JP / EU</span></div>
+        <div class="metric-row"><span class="metric-name">使用类型</span><span class="metric-val">机房 (IPinfo/ipregistry/Abuse) · 家宽 (ipapi/IP2L)</span></div>
+        <div class="metric-row"><span class="metric-name">风险评分（四库全 0）</span><span class="metric-val good">IP2L 0 · Scam 0 · ipapi 0.00% · Abuse 0</span></div>
+        <div class="metric-row"><span class="metric-name">黑名单库 (423 有效)</span><span class="metric-val good">正常 420 · 已标记 3 · 黑名单 0</span></div>
+        <div class="metric-row"><span class="metric-name">25 端口出站</span><span class="metric-val bad">阻断</span></div>
+      </div>
+      <div class="panel-card">
+        <h3>风险因子（7 库全识别为 JP） <span class="badge blue">零代理/零滥用标记</span></h3>
+        <div class="metric-row"><span class="metric-name">代理 / Tor / 滥用 / 机器人</span><span class="metric-val good">全库 否</span></div>
+        <div class="metric-row"><span class="metric-name">VPN 标记</span><span class="metric-val good">全库 否</span></div>
+        <div class="metric-row"><span class="metric-name">服务器标记</span><span class="metric-val">是 (4库) · 否 (3库: IP2L/Scam/ipdata)</span></div>
+        <div class="metric-row"><span class="metric-name">RIPE 注册主体</span><span class="metric-val">Internet Utilities Europe &amp; Asia Ltd</span></div>
+        <div class="metric-row"><span class="metric-name">NAT 类型</span><span class="metric-val good">开放网络无 NAT</span></div>
+        <div class="metric-row"><span class="metric-name">SNI 优选结果</span><span class="metric-val good">www.docomo.ne.jp (1.23 ms)</span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-unlock">
+      <table>
+        <caption id="cap-unlock">流媒体与 AI 服务解锁明细（IPv4 · IPQuality 实测）</caption>
+        <thead>
+          <tr><th>服务商</th><th>状态</th><th>识别地区</th><th>解锁方式</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>YouTube</th><td><span class="badge green">解锁</span></td><td class="num">[US]</td><td>原生</td><td>不送中，油管主力无障碍</td></tr>
+          <tr><th>Netflix</th><td><span class="badge green">解锁</span></td><td class="num">[JP]</td><td>原生</td><td>完整日区非自制剧解锁</td></tr>
+          <tr><th>Disney+</th><td><span class="badge green">解锁</span></td><td class="num">[JP]</td><td>原生</td><td>原生日区解锁</td></tr>
+          <tr><th>TikTok</th><td><span class="badge green">解锁</span></td><td class="num">[JP]</td><td>原生</td><td>原生日区解锁</td></tr>
+          <tr><th>Amazon Prime Video</th><td><span class="badge green">解锁</span></td><td class="num">[JP]</td><td>原生</td><td>原生日区解锁</td></tr>
+          <tr><th>ChatGPT</th><td><span class="badge green">解锁</span></td><td class="num">[JP]</td><td>原生</td><td>原生可用，OpenAI API 22.6ms</td></tr>
+          <tr><th>Reddit</th><td><span class="badge amber">受约束</span></td><td class="num">[JP]</td><td>原生</td><td>需登录后正常浏览</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. NetQuality -->
+  <section id="net">
+    <div class="section-head">
+      <h2>二、NetQuality 网络质量与国际互联</h2>
+      <span class="section-kicker">BBR + FQ · 1000 MBPS PORT · 2026-12-20 23:59 CST</span>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-intl">
+      <table>
+        <caption id="cap-intl">国际互联吞吐与延迟（NetQuality IPv4 · 1G 端口）</caption>
+        <thead>
+          <tr><th>目标地区</th><th>延迟</th><th>发送 (Mbps)</th><th>发送重传</th><th>接收 (Mbps)</th><th>接收重传</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>东京（本地）</th><td class="num good">1 ms</td><td class="num good">1012</td><td class="num">64k</td><td class="num good">971</td><td class="num good">2</td></tr>
+          <tr><th>香港</th><td class="num good">45 ms</td><td class="num good">461</td><td class="num">287</td><td class="num good">298</td><td class="num good">0</td></tr>
+          <tr><th>新加坡</th><td class="num good">67 ms</td><td class="num good">319</td><td class="num">47</td><td class="num good">236</td><td class="num good">0</td></tr>
+          <tr><th>悉尼</th><td class="num">100 ms</td><td class="num">203</td><td class="num good">0</td><td class="num">153</td><td class="num good">0</td></tr>
+          <tr><th>洛杉矶</th><td class="num">111 ms</td><td class="num">194</td><td class="num good">0</td><td class="num">144</td><td class="num good">2</td></tr>
+          <tr><th>伦敦</th><td class="num muted">235 ms</td><td class="num">67</td><td class="num">9</td><td class="num">70</td><td class="num good">0</td></tr>
+          <tr><th>法兰克福</th><td class="num muted">252 ms</td><td class="num">57</td><td class="num good">0</td><td class="num">50</td><td class="num good">0</td></tr>
+          <tr><th>阿姆斯特丹</th><td class="num muted">252 ms</td><td class="num">60</td><td class="num good">0</td><td class="num">52</td><td class="num good">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box">
+      <strong>NetQuality 全国 TCP 大包延迟亮点：</strong>浙江移动 <strong>40 ms</strong>、上海移动 <strong>50 ms</strong>、北京移动 <strong>58 ms</strong>、山东移动 <strong>67 ms</strong>、江苏移动 <strong>68 ms</strong>、广东移动 <strong>69 ms</strong>；浙江联通 <strong>78 ms</strong>、江苏联通 <strong>82 ms</strong>；全国电信多在 91–128 ms。本机 <code>rmem/wmem</code> 上限已调优为 4 MiB + <code>bbr</code> + <code>fq</code>。
+    </div>
+  </section>
+
+  <!-- 3. TcpQuality -->
+  <section id="tcp">
+    <div class="section-head">
+      <h2>三、TcpQuality --all 三网回程、常用站与单线程测速</h2>
+      <span class="section-kicker">93 PROBES · 163 / 4837 / CMI · 2026-12-21 00:24 CST</span>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-route">
+      <table>
+        <caption id="cap-route">全国三网代表省份回程与重传对照（TcpQuality IPv4 · 小包 / 大包）</caption>
+        <thead>
+          <tr><th>省份</th><th>电信 (163) 小包 / 大包</th><th>联通 (4837) 小包 / 大包</th><th>移动 (CMI) 小包 / 大包</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>浙江</th><td class="num warn">114ms 36% / 113ms 16%</td><td class="num good">87ms 0% / 89ms 0%</td><td class="num good">51ms 0% / 51ms 0%</td></tr>
+          <tr><th>江苏</th><td class="num warn">105ms 12% / 111ms 12%</td><td class="num good">86ms 0% / 72ms 0%</td><td class="num warn">73ms 18% / 71ms 10%</td></tr>
+          <tr><th>上海</th><td class="num warn">117ms 8% / 113ms 8%</td><td class="num warn">115ms 14% / 116ms 16%</td><td class="num warn">64ms 4% / 61ms 12%</td></tr>
+          <tr><th>北京</th><td class="num warn">78ms 22% / 93ms 12%</td><td class="num warn">118ms 16% / 119ms 4%</td><td class="num warn">62ms 8% / 61ms 8%</td></tr>
+          <tr><th>广东</th><td class="num warn">123ms 4% / 125ms 30%</td><td class="num warn">134ms 12% / 139ms 14%</td><td class="num good">77ms 0% / 77ms 0%</td></tr>
+          <tr><th>四川</th><td class="num warn">134ms 8% / 117ms 24%</td><td class="num good">130ms 12% / 126ms 0%</td><td class="num good">97ms 0% / 101ms 0%</td></tr>
+          <tr><th>93 节点汇总</th><td colspan="3" class="num">小包零丢包 44/93（1–20%: 41，&gt;20%: 8） · 大包零重传 42/93（1–20%: 44，&gt;20%: 7） · 教育网 CERNET 零丢包 30/31</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-speed">
+      <table>
+        <caption id="cap-speed">单线程测速明细（TcpQuality --all · 1000 Mbps 端口）</caption>
+        <thead>
+          <tr><th>方向 / 节点</th><th>回程/下载重传</th><th>回程/下载速度</th><th>去程/上传速度</th><th>延迟（下 / 上）</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>Apple IPv4（国际）</th><td class="num good">0.00%</td><td class="num good">988.6 Mbps</td><td class="num good">677.7 Mbps</td><td class="num">36 / 35 ms</td></tr>
+          <tr><th>上海联通</th><td class="num good">0.01%</td><td class="num good">239.6 Mbps</td><td class="num good">104.1 Mbps</td><td class="num">112 / 92 ms</td></tr>
+          <tr><th>广东移动</th><td class="num good">0.00%</td><td class="num good">171.7 Mbps</td><td class="num good">119.8 Mbps</td><td class="num">117 / 124 ms</td></tr>
+          <tr><th>北京联通</th><td class="num warn">4.39%</td><td class="num">65.9 Mbps</td><td class="num">93.4 Mbps</td><td class="num">133 / 120 ms</td></tr>
+          <tr><th>广东联通</th><td class="num warn">8.85%</td><td class="num">30.3 Mbps</td><td class="num muted">7.0 Mbps</td><td class="num">379 / 151 ms</td></tr>
+          <tr><th>北京电信</th><td class="num bad">13.50%</td><td class="num warn">28.5 Mbps</td><td class="num good">208.1 Mbps</td><td class="num">125 / 96 ms</td></tr>
+          <tr><th>上海电信</th><td class="num bad">14.27%</td><td class="num warn">22.2 Mbps</td><td class="num">43.6 Mbps</td><td class="num">186 / 125 ms</td></tr>
+          <tr><th>北京移动</th><td class="num bad">14.20%</td><td class="num warn">13.0 Mbps</td><td class="num bad">0.6 Mbps</td><td class="num">105 / 296 ms</td></tr>
+          <tr><th>上海移动</th><td class="num bad">13.47%</td><td class="num bad">5.2 Mbps</td><td class="num bad">5.9 Mbps</td><td class="num">113 / 94 ms</td></tr>
+          <tr><th>广东电信</th><td class="num bad">13.79%</td><td class="num bad">1.8 Mbps</td><td class="num">62.2 Mbps</td><td class="num">141 / 149 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-sites">
+      <table>
+        <caption id="cap-sites">常用 AI / 开发 / 流媒体站点及 CDN 国际互联（TcpQuality 实测）</caption>
+        <thead>
+          <tr><th>服务</th><th>域名 / 目标</th><th>延迟</th><th>重传</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>jsDelivr / UNPKG / Fastly</th><td class="num">cdn.jsdelivr.net / unpkg.com / http-me.fastly.dev</td><td class="num good">13.4 / 14.8 / 17.6 ms</td><td class="num good">0%</td></tr>
+          <tr><th>OpenAI API / ChatGPT</th><td class="num">api.openai.com / chatgpt.com</td><td class="num good">22.6 / 32.1 ms</td><td class="num good">0%</td></tr>
+          <tr><th>Claude / Notion / Reddit</th><td class="num">claude.ai / api.notion.com / oauth.reddit.com</td><td class="num good">20.9 / 23.1 / 22.1 ms</td><td class="num">7% / 0% / 0%</td></tr>
+          <tr><th>Google / YouTube API</th><td class="num">www.google.com / youtubei.googleapis.com</td><td class="num good">26.0 / 30.7 ms</td><td class="num">0% / 3%</td></tr>
+          <tr><th>GitLab / GitHub API</th><td class="num">gitlab.com / api.github.com</td><td class="num good">25.0 / 28.4 ms</td><td class="num good">0%</td></tr>
+          <tr><th>X / Discord / Spotify</th><td class="num">x.com / gateway.discord.gg / open.spotify.com</td><td class="num good">26.6 / 26.7 / 31.6 ms</td><td class="num good">0%</td></tr>
+          <tr><th>Akamai / Apple iCloud / Steam</th><td class="num">www.akamai.com / www.icloud.com / store.steampowered.com</td><td class="num warn">56.3 / 60.1 / 60.2 ms</td><td class="num good">0%</td></tr>
+          <tr><th>Telegram DC5（新加坡）</th><td class="num">149.154.171.5</td><td class="num good">76.4 ms</td><td class="num good">0%</td></tr>
+          <tr><th>Telegram DC1 / DC3（美东）</th><td class="num">149.154.175.50 / .100</td><td class="num">192.5 / 188.4 ms</td><td class="num good">0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. R5C Bidirectional Route & Speed -->
+  <section id="r5c">
+    <div class="section-head">
+      <h2>四、R5C 杭州移动双向路由与 iperf3 下行实测</h2>
+      <span class="section-kicker">HANGZHOU CMCC (AS56041) ↔ TOKYO 2 (AS149513)</span>
+    </div>
+
+    <div class="trace-box">
+      <div><strong>去程（R5C 杭州移动 → 185.220.197.119，NextTrace ICMP）：</strong></div>
+      <div>Hop 3/5  <code>218.205.61.121 / 183.248.141.133</code>  AS56041 [CMNET 浙江移动]  5.2–7.5 ms</div>
+      <div>Hop 7    <code>221.183.89.61</code>                     AS9808  [CMNET 上海]      11.7 ms</div>
+      <div>Hop 11   <code>223.118.6.89</code>                      <span class="hop-hi">AS58453 [CMI-INT 东京]</span>    53.7 ms</div>
+      <div>Hop 12   <code>221.111.202.237</code>                   <span class="hop-sb">AS17676 [SoftBank BBTEC]</span>  45.3 ms</div>
+      <div>Hop 14   <code>101.203.107.214</code>                   <span class="hop-sb">[BBIXINTLNET 日本]</span>        66.7 ms</div>
+      <div>Hop 16   <code>185.220.197.119</code>                   <span class="hop-hi">AS149513 [东京 2 号]</span>      <strong>65.6 ms</strong></div>
+      <br>
+      <div><strong>回程（185.220.197.119 → 杭州移动公网 112.10.240.77，NextTrace ICMP）：</strong></div>
+      <div>Hop 1-2  <code>172.16.1.2 → 172.16.1.3</code>           <span class="hop-dim">机房内网网关</span>               0.8–1.1 ms</div>
+      <div>Hop 3    <code>101.203.107.213</code>                   <span class="hop-sb">[BBIXINTLNET 日本]</span>        1.3 ms</div>
+      <div>Hop 6    <code>221.111.202.238</code>                   <span class="hop-sb">AS17676 [SoftBank BBTEC]</span>  2.3 ms</div>
+      <div>Hop 7    <code>223.120.2.226</code>                     <span class="hop-hi">AS58453 [CMI-INT 上海]</span>    54.6 ms</div>
+      <div>Hop 12   <code>120.199.254.154</code>                   <span class="hop-hi">AS56041 [浙江杭州移动]</span>    <strong>61.8 ms</strong></div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-r5c-cmp">
+      <table>
+        <caption id="cap-r5c-cmp">R5C 杭州移动实战横评：vps.taxi 东京 1G vs Skyline 日本</caption>
+        <thead>
+          <tr><th>维度</th><th>vps.taxi 东京 1G（taxi-jp-softbank）</th><th>Skyline 日本（skyline-jp）</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>月费 / 流量 / 端口</th><td class="num">$5.00/月 · 2 TB · 1000 Mbps</td><td class="num">$3.50/月 · 2 TB · 10000 Mbps</td></tr>
+          <tr><th>去程路由（杭州移动）</th><td class="good">CMNET 上海 → CMI 东京 → SoftBank BBTEC → BBIX</td><td>CMNET 上海 → CMI 东京 → SoftBank BBTEC</td></tr>
+          <tr><th>回程路由（→ 杭州移动）</th><td class="good">BBIX → SoftBank BBTEC → CMI 上海 → 浙江移动（61.8 ms）</td><td class="warn">绕上海 CMNET，不经 CMI / SoftBank（~151 ms）</td></tr>
+          <tr><th>iperf3 -R 单流接收</th><td class="num good">232 Mbps（峰值 262 Mbps · 6 次重传）</td><td class="num warn">~46–51 Mbps</td></tr>
+          <tr><th>iperf3 -R 4 并发接收</th><td class="num good">213 Mbps（合计 5 次重传）</td><td class="num warn">~50 Mbps</td></tr>
+          <tr><th>R5C Mihomo 实测延迟</th><td class="num good">Hy2 46 ms · TUIC 72 ms · AnyTLS 298 ms</td><td class="num">常规 CMI 波动</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box green">
+      <strong>为什么同为东京软银接入，实测差 4.6 倍？</strong><code>skyline-jp</code> 仅去程经 SoftBank 接入，回程绕上海 CMNET（RTT ~151ms）导致单流卡在 ~50 Mbps；而 <code>vps.taxi 东京 2 号</code> 去回程对称走 <strong>BBIX ↔ SoftBank BBTEC (AS17676) ↔ CMI (AS58453) ↔ 浙江移动</strong>，RTT 压在 51–65ms 且零丢包，单流轻松跑到 <strong>232 Mbps</strong>。
+    </div>
+  </section>
+
+  <!-- 5. HardwareQuality -->
+  <section id="hw">
+    <div class="section-head">
+      <h2>五、HardwareQuality 硬件基准与磁盘性能</h2>
+      <span class="section-kicker">KVM · XEON GOLD 6138 · HQ 16431 (TOP 1.0%)</span>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>计算与虚拟化 <span class="badge purple">GB5 635 / 643</span></h3>
+        <div class="metric-row"><span class="metric-name">虚拟化 / 架构</span><span class="metric-val">KVM · x86_64</span></div>
+        <div class="metric-row"><span class="metric-name">CPU 型号</span><span class="metric-val">Intel Xeon Gold 6138 @ 2.00GHz（1C1T）</span></div>
+        <div class="metric-row"><span class="metric-name">指令集</span><span class="metric-val good">VT-x · AES-NI · AVX2 · BMI1/2 · EPT</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench 单线程</span><span class="metric-val">774.57 events/s</span></div>
+        <div class="metric-row"><span class="metric-name">Geekbench 5</span><span class="metric-val">单核 635 · 多核 643</span></div>
+        <div class="metric-row"><span class="metric-name">HQ 综合评分</span><span class="metric-val good">16431（Top 1.0% · CPU 3.6%）</span></div>
+      </div>
+      <div class="panel-card">
+        <h3>内存与存储 <span class="badge green">内存 Top 1.0% · 硬盘 Top 1.8%</span></h3>
+        <div class="metric-row"><span class="metric-name">物理内存</span><span class="metric-val">968 MB（已用 257 MB / 27%）</span></div>
+        <div class="metric-row"><span class="metric-name">超开检测</span><span class="metric-val warn">气球回收 ✔ · KSM ✘</span></div>
+        <div class="metric-row"><span class="metric-name">内存吞吐 / 延迟</span><span class="metric-val good">读 17.9 GB/s · 写 14.6 GB/s · 220 ns</span></div>
+        <div class="metric-row"><span class="metric-name">磁盘容量</span><span class="metric-val">15 GB（已用 1.4 GB / 8%）</span></div>
+        <div class="metric-row"><span class="metric-name">Fio RND4K (Q1 / Q32)</span><span class="metric-val">读 24.3 / 78.9 MB/s · 写 28.9 / 37.2 MB/s</span></div>
+        <div class="metric-row"><span class="metric-name">Fio SEQ1M (Q1 / Q8)</span><span class="metric-val">读 285 / 331 MB/s · 写 93.6 / 121 MB/s</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Verdict -->
+  <section id="verdict">
+    <div class="section-head">
+      <h2>六、定位结论与生产配置建议</h2>
+      <span class="section-kicker">PRODUCTION PLAYBOOK · TAXI-JP-SOFTBANK</span>
+    </div>
+    <div class="rec-grid">
+      <div class="rec-box green">
+        <h3>最适合干什么</h3>
+        <ul>
+          <li><strong>浙江 / 华东移动油管 &amp; 流媒体主力出口</strong>：对称 SoftBank + CMI 直连，R5C 实测 Hy2 仅 46ms、单流 232 Mbps，YouTube / Netflix / Disney+ / TikTok 全原生解锁且 2 TB/月流量充裕。</li>
+          <li><strong>日本低延迟开发 &amp; AI 备用</strong>：OpenAI API 22.6ms、Claude 20.9ms、GitHub 28.4ms，四风险库全 0、ChatGPT 原生 JP 解锁。</li>
+          <li><strong>当前最优落地配置</strong>：已独立成组 <code>taxi-jp-softbank</code> 并纳入 <code>📺 油管</code>，默认优先 <code>Hy2 (443/udp) → TUIC (8443/udp) → AnyTLS (443/tcp)</code>，SNI 优选 <code>www.docomo.ne.jp</code>（1.23ms，避开本机房 Akamai 53ms+ 绕路）。</li>
+        </ul>
+      </div>
+      <div class="rec-box amber">
+        <h3>需要注意的边界</h3>
+        <ul>
+          <li><strong>非三网精品线</strong>：全国回程本质是 163 / 4837 / CMI；电信 163 与北京/上海部分移动节点晚间重传 13–14%，高表现高度依赖浙江/广东移动与华东联通方向。</li>
+          <li><strong>纯 IPv4 机器</strong>：无公网 IPv6，客户端配置固定 <code>ip-version: ipv4</code> 即可。</li>
+          <li><strong>Akamai 绕路特征</strong>：该 ASN 连 Akamai（含 <code>www.apple.com</code> / <code>www.icloud.com</code>）延迟 53–60ms，SNI 优选与直连目标应优先选 CloudFront / Fastly 东京边缘（1–3ms）。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>生成于 2026-12-21 · 数据来源：IPQuality / NetQuality / TcpQuality --all / HardwareQuality + R5C 实机双向测速</span>
+    <span><a href="./vps-taxi-quality-report.html">对照阅读：vps.taxi 洛杉矶报告</a> · <a href="./skyline-jp-quality-report.html">Skyline 日本报告 →</a></span>
+  </footer>
+</main>
+</body>
+</html>

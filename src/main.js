@@ -29,6 +29,14 @@ const docs = [
     tagColor: '#3dd68c',
   },
   {
+    title: 'vps.taxi 东京 1G（SoftBank）综合质量体检报告',
+    subtitle: 'IPQuality · NetQuality · TcpQuality --all · HardwareQuality · R5C 实测',
+    desc: 'AS149513 Vertex Connectivity 东京 2 号（taxi-jp-softbank）四合一串行实测：杭州移动双向对称 BBIX↔SoftBank BBTEC↔CMI，R5C iperf3 单流 232 Mbps（Hy2 46ms）、国际 Apple 988.6 Mbps，四风险库全 0、流媒体/ChatGPT 原生全解锁，HQ 16431（Top 1.0%）',
+    href: '/vps-taxi-jp-quality-report.html',
+    tag: '实测',
+    tagColor: '#3dd68c',
+  },
+  {
     title: 'vps.taxi 综合质量体检报告',
     subtitle: 'IPQuality · NetQuality 双栈 · TcpQuality --all · HardwareQuality',
     desc: 'AS149513 Vertex Connectivity 洛杉矶 LA 512M 四合一串行实测：IPv4 电信/联通 9929 + 移动 CMIN2、IPv6 全三网 93/93 零丢包 9929、单线程跑满 240 Mbps（0% 重传），ChatGPT / Claude / Google 2–3ms 极速直连',
