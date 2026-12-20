@@ -5,6 +5,14 @@ const withBase = (path) => `${basePath}${path}`
 
 const docs = [
   {
+    title: '家庭网络拓扑与 Mihomo 分流改造报告',
+    subtitle: '光猫桥接 · R5C Nikki · 7层漏斗 · VPS双栈入/v4出 · 双开微信UDP',
+    desc: '完整记录家庭实体网络拓扑（光猫桥接→R5C→水星SE109 Pro→双小米有线AP）、DNS/STUN 独立收口、GEOIP,CN 3.1节前置、VPS sing-box 部署/BBR调优与双栈入站固定IPv4出站（防OpenAI v6封禁）、FaceTime 17/8保护及R5C+FlClash双开微信UDP治理',
+    href: '/home-network-routing-renovation.html',
+    tag: '架构',
+    tagColor: '#c084fc',
+  },
+  {
     title: 'BAGEVM 亚太 6 节点双栈回程实测对比',
     subtitle: '亚太线路对比 + 晚高峰实测 + VPS 评价实战 SOP',
     desc: '含 BAGE 6 节点 / Zouter HK / PEER1237-HK / v6vps-hk / vps.taxi-LA 20:30 晚高峰 30 包 MTR 复测（普通 CMI v4 普遍 16–17% 丢包，真 CMIN2 与亚太 v6 全 0% 丢包）及买前排雷/买后验收 SOP',

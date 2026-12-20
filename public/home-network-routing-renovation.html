@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="家庭网络实体拓扑与 NanoPi R5C（OpenWrt + Nikki / Mihomo）全屋透明代理分流改造报告：含实体链路架构、7 层分流漏斗、Claude 风控一致性、DNS/STUN 独立收口、R5C 与 FlClash 双开共存及微信动态 UDP 治理实测。">
+<title>家庭网络拓扑与 Mihomo 分流改造报告 · R5C Nikki</title>
+<style>
+:root{
+  color-scheme: only dark;
+  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2333;--bg-card:#141721;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
+  --text:#e8eaf0;--text2:#9aa0b4;--text3:#687089;
+  --blue:#4f8ef7;--green:#3dd68c;--amber:#f5a623;--red:#f06060;--purple:#c084fc;--cyan:#39c6dc;
+  --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.72;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible,summary:focus-visible,.table-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font-family:var(--mono);font-size:.88em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:#c9d1d9;word-break:break-word}
+pre{font-family:var(--mono);font-size:12.5px;line-height:1.65;background:#11151e;border:1px solid var(--border2);border-radius:10px;padding:14px 16px;overflow-x:auto;color:#d6dce8;margin:12px 0}
+pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit}
+
+/* Header & Navigation */
+.site-header{position:sticky;inset-block-start:0;z-index:100;background:rgba(15,17,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.site-nav{block-size:52px;padding-inline:24px;display:flex;align-items:center;gap:14px;max-inline-size:1240px;margin-inline:auto}
+.nav-home{font-size:12px;font-weight:650;color:#fff;padding:5px 12px;background:var(--blue);border-radius:6px;white-space:nowrap;flex-shrink:0}
+.nav-home:hover{text-decoration:none;filter:brightness(1.08)}
+.nav-title{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:1}
+.nav-title span{color:var(--green)}
+.nav-links{margin-inline-start:auto;display:flex;align-items:stretch;block-size:52px;overflow-x:auto;list-style:none;gap:2px}
+.nav-links li{display:flex}
+.nav-links a{display:flex;align-items:center;padding-inline:11px;border-block-end:2px solid transparent;color:var(--text2);font-size:12px;white-space:nowrap}
+.nav-links a:hover{color:var(--text);border-block-end-color:var(--green);text-decoration:none}
+.nav-links a[aria-current="page"]{color:var(--text);font-weight:650;border-block-end-color:var(--blue);background:rgba(79,142,247,.1)}
+
+.wrap{max-inline-size:1120px;margin-inline:auto;padding:0 24px 80px}
+.hero{padding:48px 0 26px}
+.eyebrow{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-block-end:10px}
+.hero h1{font-size:clamp(26px,4.2vw,38px);line-height:1.22;letter-spacing:-.025em;margin-block-end:14px}
+.hero p{max-inline-size:900px;color:var(--text2);font-size:14.5px;line-height:1.8}
+
+.meta-bar{margin-block-start:20px;padding:16px 18px;border:1px solid var(--border2);border-inline-start:3px solid var(--green);border-radius:0 10px 10px 0;background:rgba(61,214,140,.05);font-size:12.5px;color:var(--text2);line-height:1.85}
+.meta-bar strong{color:var(--text)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:rgba(255,255,255,.03)}
+.chip::before{content:'';inline-size:7px;block-size:7px;border-radius:50%;background:currentColor}
+.chip.green{color:#86efac;border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.1)}
+.chip.blue{color:#9cc2ff;border-color:rgba(79,142,247,.45);background:rgba(79,142,247,.1)}
+.chip.amber{color:#ffcf8b;border-color:rgba(245,166,35,.45);background:rgba(245,166,35,.1)}
+.chip.purple{color:#ddb6ff;border-color:rgba(192,132,252,.45);background:rgba(192,132,252,.1)}
+.chip.cyan{color:#7ee8fa;border-color:rgba(57,198,220,.45);background:rgba(57,198,220,.1)}
+
+/* Verdict cards */
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0 46px}
+.verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.verdict-card.green{border-color:rgba(61,214,140,.38);background:linear-gradient(160deg,rgba(61,214,140,.09),transparent 75%),var(--bg2)}
+.verdict-card.blue{border-color:rgba(79,142,247,.38);background:linear-gradient(160deg,rgba(79,142,247,.09),transparent 75%),var(--bg2)}
+.verdict-card.amber{border-color:rgba(245,166,35,.38);background:linear-gradient(160deg,rgba(245,166,35,.09),transparent 75%),var(--bg2)}
+.verdict-card.purple{border-color:rgba(192,132,252,.38);background:linear-gradient(160deg,rgba(192,132,252,.09),transparent 75%),var(--bg2)}
+.verdict-label{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-block-end:6px}
+.verdict-card.green .verdict-label{color:#86efac}
+.verdict-card.blue .verdict-label{color:#9cc2ff}
+.verdict-card.amber .verdict-label{color:#ffcf8b}
+.verdict-card.purple .verdict-label{color:#ddb6ff}
+.verdict-value{font-size:18px;font-weight:750;line-height:1.3;margin-block-end:8px}
+.verdict-desc{font-size:12.5px;color:var(--text2);line-height:1.68}
+
+/* Sections */
+section{min-inline-size:0;margin-block-end:58px;scroll-margin-top:72px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-block-end:12px;margin-block-end:20px;flex-wrap:wrap}
+.section-head h2{font-size:20px;line-height:1.3}
+.section-kicker{font:10px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+
+/* Diagram canvas */
+.diagram-card{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:18px;margin-block-end:18px;overflow-x:auto}
+.diagram-title{font:650 12px var(--mono);color:var(--text2);margin-block-end:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.diagram-card svg{display:block;inline-size:100%;block-size:auto;min-inline-size:700px}
+
+/* Cards & metrics */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-block-end:18px}
+.panel-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.panel-card h3{font-size:15px;margin-block-end:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel-card p{font-size:13px;color:var(--text2);margin-block-end:10px;line-height:1.7}
+.panel-card ul{padding-inline-start:18px;color:var(--text2);font-size:13px}
+.panel-card li{margin-block-end:6px}
+.panel-card li strong{color:var(--text)}
+
+.metric-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.metric-row:last-child{border-bottom:none}
+.metric-name{color:var(--text2)}
+.metric-val{font-family:var(--mono);font-weight:600;text-align:right}
+
+/* Responsive tables (modern-web-guidance: responsive-table) */
+.table-wrap{overflow:auto;max-inline-size:100%;max-block-size:min(580px,78vh);border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-block-end:18px;container-type:inline-size}
+table{inline-size:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+caption{caption-side:top;text-align:left;padding:12px 14px 8px;font:650 12px var(--mono);color:var(--text2);background:var(--bg2);border-bottom:1px solid var(--border)}
+thead{position:sticky;inset-block-start:0;z-index:2}
+thead th{background:#1b202c;color:var(--text2);font-weight:650;font-size:12px;letter-spacing:.03em;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
+tbody th,tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+tbody th{position:sticky;inset-inline-start:0;z-index:1;background:var(--bg2);font-weight:650;color:var(--text);white-space:nowrap}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+tbody tr:hover th,tbody tr:hover td{background:#1d2230}
+.num{font-family:var(--mono);white-space:nowrap}
+.good{color:var(--green);font-weight:650}
+.warn{color:var(--amber);font-weight:650}
+.bad{color:var(--red);font-weight:650}
+.muted{color:var(--text3)}
+
+@container (width < 600px){
+  .table-wrap{max-block-size:none}
+  .stack-table,.stack-table thead,.stack-table tbody,.stack-table tr,.stack-table th,.stack-table td{display:block}
+  .stack-table thead{display:none}
+  .stack-table tr{margin:10px;border:1px solid var(--border2);border-radius:8px;overflow:hidden;background:var(--bg-card)}
+  .stack-table tbody th{position:sticky;inset-block-start:0;inset-inline-start:auto;z-index:2;background:#1b202c;border-bottom:1px solid var(--border2);white-space:normal}
+  .stack-table tbody td{border-bottom:1px dashed var(--border);padding:8px 12px}
+  .stack-table tbody td:last-child{border-bottom:none}
+  .stack-table tbody td::before{display:inline-block;font:650 11px var(--mono);color:var(--text3);margin-inline-end:6px}
+  .stack-table td:nth-child(2)::before{content:var(--label-2) ": "}
+  .stack-table td:nth-child(3)::before{content:var(--label-3) ": "}
+  .stack-table td:nth-child(4)::before{content:var(--label-4) ": "}
+  .stack-table td:nth-child(5)::before{content:var(--label-5) ": "}
+}
+
+/* Badges & callouts */
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font:700 11px var(--mono);white-space:nowrap}
+.badge.green{background:rgba(61,214,140,.12);color:var(--green);border:1px solid rgba(61,214,140,.3)}
+.badge.blue{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
+.badge.amber{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+.badge.red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.3)}
+.badge.purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.3)}
+.badge.cyan{background:rgba(57,198,220,.12);color:var(--cyan);border:1px solid rgba(57,198,220,.3)}
+.badge.gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+
+.quote-box{margin:16px 0;padding:15px 18px;border-inline-start:4px solid var(--blue);background:rgba(79,142,247,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
+.quote-box strong{color:var(--text)}
+.quote-box.warn{border-inline-start-color:var(--amber);background:rgba(245,166,35,.06)}
+.quote-box.green{border-inline-start-color:var(--green);background:rgba(61,214,140,.06)}
+
+/* Accordion (modern-web-guidance: accordion) */
+.accordion{display:flex;flex-direction:column;gap:10px}
+.accordion details{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;overflow:hidden}
+.accordion summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 18px;font-size:14px;font-weight:650;color:var(--text);cursor:pointer;user-select:none}
+.accordion summary::-webkit-details-marker{display:none}
+.accordion summary:hover{background:rgba(255,255,255,.03)}
+.accordion summary::before{content:'';inline-size:14px;block-size:14px;flex-shrink:0;background-color:var(--blue);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M3.2 5.2a.75.75 0 0 1 1.06 0L8 8.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L3.2 6.26a.75.75 0 0 1 0-1.06z'/%3E%3C/svg%3E") no-repeat center / contain;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M3.2 5.2a.75.75 0 0 1 1.06 0L8 8.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L3.2 6.26a.75.75 0 0 1 0-1.06z'/%3E%3C/svg%3E") no-repeat center / contain;rotate:-90deg}
+.accordion details[open] > summary::before{rotate:0deg}
+.accordion details[open] > summary{border-bottom:1px solid var(--border)}
+.accordion details::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout}
+.accordion details:not([open])::details-content{block-size:0}
+.acc-body{padding:16px 18px;font-size:13px;color:var(--text2);line-height:1.75}
+.acc-body ul{padding-inline-start:18px;margin-block:8px}
+.acc-body li{margin-block-end:6px}
+.acc-body strong{color:var(--text)}
+
+@media (prefers-reduced-motion: no-preference){
+  .accordion summary::before{transition:rotate .2s ease}
+  .accordion details::details-content{transition:block-size .28s ease-in-out,content-visibility .28s ease-in-out,display .28s ease-in-out;transition-behavior:allow-discrete}
+}
+
+.commit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-block-end:18px}
+.commit-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.commit-card h3{font-size:13.5px;font-family:var(--mono);color:var(--cyan);margin-block-end:10px}
+.commit-item{padding:7px 0;border-bottom:1px dashed var(--border);font-size:12.5px;color:var(--text2)}
+.commit-item:last-child{border-bottom:none}
+.commit-item code{color:#9cc2ff;margin-inline-end:6px}
+
+footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;color:var(--text3);font-size:12px}
+
+@media (max-width:640px){
+  .site-nav{padding-inline:14px}
+  .wrap{padding:0 14px 64px}
+  .hero{padding:34px 0 20px}
+}
+@media (forced-colors:active){
+  .nav-links a[aria-current="page"]{border-block-end-color:Highlight}
+  .verdict-card,.panel-card,.diagram-card,.accordion details{border-color:CanvasText}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <nav class="site-nav" aria-label="页面导航">
+    <a class="nav-home" href="/">← 首页</a>
+    <div class="nav-title">家庭网络拓扑 <span>&amp; Mihomo 分流改造</span></div>
+    <ul class="nav-links">
+      <li><a href="#overview" aria-current="page">总览</a></li>
+      <li><a href="#topology">实体拓扑</a></li>
+      <li><a href="#funnel">分流漏斗</a></li>
+      <li><a href="#claude-dns">Claude 与 DNS</a></li>
+      <li><a href="#vps-egress">VPS 出站与调优</a></li>
+      <li><a href="#dual-wechat">双开与微信 UDP</a></li>
+      <li><a href="#compare">极简对照</a></li>
+      <li><a href="#verify">验收与回滚</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="wrap">
+  <header class="hero" id="overview">
+    <div class="eyebrow">HOME NETWORK ARCHITECTURE &amp; MIHOMO RENOVATION · 2026-12-20</div>
+    <h1>家庭网络实体拓扑与 Mihomo 分流改造报告</h1>
+    <p>
+      记录以 <strong>NanoPi R5C（OpenWrt + Nikki TProxy）</strong> 为唯一出口决策点的家庭网络改造全过程：从光猫桥接到双小米有线 AP 的物理架构、7 层分流漏斗重构、围绕 Claude 风控一致性的 DNS / WebRTC / IPv6 实测排查，以及 <strong>R5C + 终端 FlClash 双开共存</strong> 下微信动态 CDN（UDP 443）与 FaceTime 中继的闭环治理。
+    </p>
+
+    <div class="meta-bar">
+      <strong>实体链路：</strong>光猫（桥接）→ NanoPi R5C（PPPoE + Nikki TProxy，<code>192.168.1.1</code>）→ 水星 SE109 Pro 交换机 → 小米 BE6500 Pro（有线 AP）+ 小米 BE3600（AP）<br>
+      <strong>配置源与多端覆盖：</strong><code>oralcure-subscription</code>（<code>standard</code> / <code>template</code> / <code>simple</code> 三模板，渲染 <code>nikki</code> / <code>macbook</code> / <code>windows</code> / <code>ios</code> / <code>android</code> 五端）+ <code>mihomo-rules</code><br>
+      <strong>运行原则：</strong>日常本地不启动 FlClash，全家由 R5C 统一接管；同时兼容人为忘关 FlClash 时的双开场景，不套娃、不黑洞、不断微信发图。
+      <div class="legend">
+        <span class="chip green">LAN 纯 IPv4 · 零 IPv6 泄露</span>
+        <span class="chip blue">Claude LA 固定 IPv4 · 217.216.188.217</span>
+        <span class="chip purple">DNS / STUN 独立收口</span>
+        <span class="chip cyan">GEOIP,CN 前置 3.1 节</span>
+        <span class="chip amber">R5C + FlClash 双开兼容</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <div class="verdict-card green">
+      <div class="verdict-label">物理与拦截基线</div>
+      <div class="verdict-value">R5C 单点接管 · 零 IPv6 泄露</div>
+      <div class="verdict-desc">
+        <code>br-lan</code> 关闭 RA / DHCPv6，仅 WAN 口保留移动公网 IPv6 供连接 v6 节点；<code>lan_dns_hijack</code> 全量接管 LAN 53 端口到 <code>:1053</code>，TCP/UDP 全端口走 TProxy。
+      </div>
+    </div>
+    <div class="verdict-card blue">
+      <div class="verdict-label">Claude 风控一致性</div>
+      <div class="verdict-value">远端解析 · 固定 LA IPv4</div>
+      <div class="verdict-desc">
+        实测 <code>claude.ai</code> 查 <code>A</code> 秒回 Fake-IP、<code>AAAA</code> 与 <code>TYPE65 HTTPS</code> 均回空，零本地上游查询；业务域名由洛杉矶 VPS 远端解析并固定 IPv4 出站；敏感操作可用 <code>📡 STUN出口</code> 对齐 WebRTC。
+      </div>
+    </div>
+    <div class="verdict-card purple">
+      <div class="verdict-label">DNS 统一收口</div>
+      <div class="verdict-value">🧭 DNS出口 · 覆盖 UDP/DoT/DoH</div>
+      <div class="verdict-desc">
+        1.1 节同时匹配 Cloudflare / Google 的 4 个 IP 与 4 个域名，统一收口 UDP 53 / DoT 853 / DoH 443，解决 <code>dns=dot</code> 下 <code>dns.google</code> 串线到 Google 规则组的问题。
+      </div>
+    </div>
+    <div class="verdict-card amber">
+      <div class="verdict-label">双开 &amp; 微信 / FaceTime</div>
+      <div class="verdict-value">GEOIP,CN 前置 · 规则全闭环</div>
+      <div class="verdict-desc">
+        将 <code>GEOIP,CN,DIRECT,no-resolve</code> 提前到 3.1 节，配合 <code>tencent+</code> 多端微信进程规则、<code>+.qq.com.cn</code>、<code>apns</code> FaceTime UDP 规则及 <code>auto-direct</code> 自建节点防套娃，彻底解决双开与动态 CDN 问题。
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 1: Physical & Data-Plane Topology -->
+  <section id="topology">
+    <div class="section-head">
+      <h2>1. 家庭实体网络拓扑与数据面流向</h2>
+      <span class="section-kicker">PHYSICAL &amp; DATA PLANE TOPOLOGY</span>
+    </div>
+
+    <div class="diagram-card">
+      <div class="diagram-title">
+        <span>图 1-1 · 家庭实体网络拓扑架构（光猫桥接 → R5C 主路由 → 交换机 → 有线 Mesh AP → 多路出站）</span>
+        <span class="badge green">WAN 双栈 · LAN 纯 IPv4</span>
+      </div>
+      <svg viewBox="0 0 1060 360" role="img" aria-label="家庭网络实体拓扑图：光猫桥接经 PPPoE 接 NanoPi R5C 主路由，下挂水星 SE109 Pro 交换机和两台小米有线 AP，出站分为国内直连、港新日高可用和洛杉矶 AI 专线三路">
+        <defs>
+          <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#4f8ef7"/>
+          </marker>
+          <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#3dd68c"/>
+          </marker>
+          <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#c084fc"/>
+          </marker>
+          <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#f5a623"/>
+          </marker>
+        </defs>
+
+        <!-- Background zones -->
+        <rect x="12" y="14" width="656" height="332" rx="12" fill="#121620" stroke="rgba(255,255,255,0.08)"/>
+        <text x="26" y="36" fill="#687089" font-family="ui-monospace,monospace" font-size="11" font-weight="700">HOME LAN / GATEWAY（家庭内网与边界路由）</text>
+
+        <rect x="688" y="14" width="360" height="332" rx="12" fill="#121620" stroke="rgba(79,142,247,0.22)"/>
+        <text x="702" y="36" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="11" font-weight="700">EGRESS PATHS（三路出站决策）</text>
+
+        <!-- ONT -->
+        <rect x="28" y="128" width="144" height="92" rx="10" fill="#181c25" stroke="rgba(255,255,255,0.16)"/>
+        <text x="100" y="154" text-anchor="middle" fill="#e8eaf0" font-size="13" font-weight="700">运营商光猫</text>
+        <text x="100" y="174" text-anchor="middle" fill="#3dd68c" font-family="ui-monospace,monospace" font-size="11">桥接模式 Bridge</text>
+        <text x="100" y="193" text-anchor="middle" fill="#9aa0b4" font-size="11">中国移动 · 浙江杭州</text>
+        <text x="100" y="210" text-anchor="middle" fill="#687089" font-family="ui-monospace,monospace" font-size="10">MTU 1492</text>
+
+        <!-- Arrow ONT -> R5C -->
+        <line x1="172" y1="174" x2="218" y2="174" stroke="#4f8ef7" stroke-width="2" marker-end="url(#arr-b)"/>
+        <text x="195" y="165" text-anchor="middle" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="10">PPPoE</text>
+
+        <!-- R5C -->
+        <rect x="220" y="92" width="196" height="164" rx="12" fill="#1a2130" stroke="#4f8ef7" stroke-width="1.6"/>
+        <text x="318" y="118" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="750">NanoPi R5C 主路由</text>
+        <text x="318" y="138" text-anchor="middle" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="11">ImmortalWrt + Nikki</text>
+        <line x1="236" y1="148" x2="400" y2="148" stroke="rgba(255,255,255,0.1)"/>
+        <text x="236" y="168" fill="#e8eaf0" font-family="ui-monospace,monospace" font-size="10.5">• LAN: 192.168.1.1 (纯 IPv4)</text>
+        <text x="236" y="186" fill="#86efac" font-family="ui-monospace,monospace" font-size="10.5">• RA / DHCPv6: disabled</text>
+        <text x="236" y="204" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">• WAN6: 移动公网 v6 连节点</text>
+        <text x="236" y="222" fill="#ffcf8b" font-family="ui-monospace,monospace" font-size="10.5">• TProxy :7892 / DNS :1053</text>
+        <text x="236" y="240" fill="#ddb6ff" font-family="ui-monospace,monospace" font-size="10.5">• Fake-IP: 198.19.0.0/16</text>
+
+        <!-- Arrow R5C -> Switch -->
+        <line x1="416" y1="174" x2="454" y2="174" stroke="#3dd68c" stroke-width="2" marker-end="url(#arr-g)"/>
+
+        <!-- Switch -->
+        <rect x="456" y="132" width="194" height="84" rx="10" fill="#181c25" stroke="rgba(61,214,140,0.4)"/>
+        <text x="553" y="158" text-anchor="middle" fill="#e8eaf0" font-size="13" font-weight="700">水星 SE109 Pro 交换机</text>
+        <text x="553" y="178" text-anchor="middle" fill="#9aa0b4" font-size="11">二层有线汇聚交换</text>
+        <text x="553" y="198" text-anchor="middle" fill="#687089" font-family="ui-monospace,monospace" font-size="10">连接有线 AP 与固定设备</text>
+
+        <!-- Switch -> AP1 & AP2 -->
+        <path d="M553 132 L553 84 L553 84" stroke="#3dd68c" stroke-width="1.6" fill="none"/>
+        <path d="M553 216 L553 266" stroke="#3dd68c" stroke-width="1.6" fill="none"/>
+
+        <!-- AP1 -->
+        <rect x="456" y="48" width="194" height="58" rx="9" fill="#181c25" stroke="rgba(255,255,255,0.14)"/>
+        <text x="553" y="71" text-anchor="middle" fill="#e8eaf0" font-size="12.5" font-weight="700">小米 BE6500 Pro</text>
+        <text x="553" y="91" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="10.5">Mesh 有线 AP · 仅二层透传</text>
+
+        <!-- AP2 -->
+        <rect x="456" y="256" width="194" height="72" rx="9" fill="#181c25" stroke="rgba(255,255,255,0.14)"/>
+        <text x="553" y="279" text-anchor="middle" fill="#e8eaf0" font-size="12.5" font-weight="700">小米 BE3600 (AP)</text>
+        <text x="553" y="298" text-anchor="middle" fill="#9aa0b4" font-size="11">有线回程副 AP</text>
+        <text x="553" y="316" text-anchor="middle" fill="#ffcf8b" font-family="ui-monospace,monospace" font-size="10">终端：Mac / iOS / Android</text>
+
+        <!-- Egress lines from R5C (routed above/below to right pane) -->
+        <path d="M318 92 L318 52 L668 52 L668 88 L706 88" stroke="#3dd68c" stroke-width="1.8" fill="none" marker-end="url(#arr-g)"/>
+        <path d="M416 112 L668 112 L668 184 L706 184" stroke="#4f8ef7" stroke-width="1.8" fill="none" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
+        <path d="M318 256 L318 308 L668 308 L668 282 L706 282" stroke="#c084fc" stroke-width="1.8" fill="none" marker-end="url(#arr-p)"/>
+
+        <!-- Egress 1: Direct -->
+        <rect x="708" y="50" width="322" height="78" rx="10" fill="#16221d" stroke="rgba(61,214,140,0.45)"/>
+        <text x="724" y="74" fill="#86efac" font-size="13" font-weight="700">① 国内直连（DIRECT）</text>
+        <text x="724" y="94" fill="#e8eaf0" font-size="11.5">微信 / Apple 服务 / FaceTime UDP / 3.1 大陆裸 IP</text>
+        <text x="724" y="114" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">阿里 / DNSPod DoH · 杭州移动出口 · 69~107ms</text>
+
+        <!-- Egress 2: HK/SG/JP -->
+        <rect x="708" y="144" width="322" height="82" rx="10" fill="#161e2e" stroke="rgba(79,142,247,0.45)"/>
+        <text x="724" y="168" fill="#9cc2ff" font-size="13" font-weight="700">② 日常海外（🚀 港新日高可用）</text>
+        <text x="724" y="188" fill="#e8eaf0" font-size="11.5">移动快乐 CMI → v6vps → CMIN2 → 机场新日备用</text>
+        <text x="724" y="208" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">默认承载 🧭 DNS出口 / 📡 STUN出口 / 规则集拉取</text>
+
+        <!-- Egress 3: AI LA -->
+        <rect x="708" y="242" width="322" height="84" rx="10" fill="#21182c" stroke="rgba(192,132,252,0.5)"/>
+        <text x="724" y="266" fill="#ddb6ff" font-size="13" font-weight="700">③ AI 专用（Claude / OpenAI / Antigravity）</text>
+        <text x="724" y="286" fill="#e8eaf0" font-size="11.5">🚕 洛杉矶直连 / 🛟 晚高峰港转美（同出口 IP）</text>
+        <text x="724" y="306" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">固定 IPv4 217.216.188.217 · 另备 🏡 美西家宽注册</text>
+      </svg>
+    </div>
+
+    <div class="diagram-card">
+      <div class="diagram-title">
+        <span>图 1-2 · R5C 内部流量处理管线（nftables 劫持 → Mihomo DNS / TProxy → 规则漏斗 → 远端解析）</span>
+        <span class="badge blue">Fake-IP 198.19.0.0/16</span>
+      </div>
+      <svg viewBox="0 0 1060 200" role="img" aria-label="R5C 内部数据流图：终端发出的 53 端口 DNS 被 nftables 劫持到 Mihomo 1053 返回 Fake-IP 或真实 IP，TCP/UDP 全端口经 TProxy 7892 进入规则漏斗，境外域名原样送至远端 VPS 解析出站">
+        <rect x="16" y="60" width="142" height="80" rx="10" fill="#181c25" stroke="rgba(255,255,255,0.16)"/>
+        <text x="87" y="92" text-anchor="middle" fill="#e8eaf0" font-size="13" font-weight="700">家庭终端设备</text>
+        <text x="87" y="114" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">DNS: 192.168.1.1</text>
+
+        <line x1="158" y1="84" x2="212" y2="54" stroke="#f5a623" stroke-width="1.8" marker-end="url(#arr-a)"/>
+        <line x1="158" y1="116" x2="212" y2="146" stroke="#4f8ef7" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+        <!-- DNS path -->
+        <rect x="214" y="20" width="236" height="66" rx="10" fill="#231d14" stroke="rgba(245,166,35,0.45)"/>
+        <text x="332" y="44" text-anchor="middle" fill="#ffcf8b" font-size="12.5" font-weight="700">lan_dns_hijack → :1053</text>
+        <text x="332" y="64" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">劫持任意目标 UDP/TCP 53</text>
+
+        <line x1="450" y1="53" x2="508" y2="53" stroke="#f5a623" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+        <rect x="510" y="20" width="268" height="66" rx="10" fill="#181c25" stroke="rgba(245,166,35,0.35)"/>
+        <text x="644" y="44" text-anchor="middle" fill="#e8eaf0" font-size="12" font-weight="700">Fake-IP 引擎（A 秒回 · AAAA/HTTPS 空）</text>
+        <text x="644" y="65" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10">filter 域名/TXT 才查上游（阿里直连或 🧭 DNS出口）</text>
+
+        <!-- TProxy path -->
+        <rect x="214" y="114" width="236" height="66" rx="10" fill="#161f2e" stroke="rgba(79,142,247,0.45)"/>
+        <text x="332" y="138" text-anchor="middle" fill="#9cc2ff" font-size="12.5" font-weight="700">TProxy → :7892（全端口）</text>
+        <text x="332" y="158" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">Fake-IP 还原域名 · Sniffer 辅助</text>
+
+        <line x1="450" y1="147" x2="508" y2="147" stroke="#4f8ef7" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+        <rect x="510" y="114" width="268" height="66" rx="10" fill="#181c25" stroke="rgba(79,142,247,0.35)"/>
+        <text x="644" y="138" text-anchor="middle" fill="#e8eaf0" font-size="12" font-weight="700">7 层分流漏斗（Rules）</text>
+        <text x="644" y="159" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10">1.1 DNS → 2 广告/腾讯 → 3 Apple → 3.1 CN IP → 5 AI</text>
+
+        <line x1="778" y1="147" x2="834" y2="147" stroke="#3dd68c" stroke-width="1.8" marker-end="url(#arr-g)"/>
+
+        <rect x="836" y="102" width="208" height="86" rx="10" fill="#16221d" stroke="rgba(61,214,140,0.45)"/>
+        <text x="940" y="128" text-anchor="middle" fill="#86efac" font-size="12.5" font-weight="700">出站执行</text>
+        <text x="940" y="149" text-anchor="middle" fill="#e8eaf0" font-size="11">直连：R5C 本地直出</text>
+        <text x="940" y="170" text-anchor="middle" fill="#ddb6ff" font-size="11">代理：域名送 VPS 远端解析</text>
+      </svg>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-hw-cap">
+      <table class="stack-table" style="--label-2:'角色';--label-3:'网络/IPv6 状态';--label-4:'关键职责'">
+        <caption id="tbl-hw-cap">表 1-1 · 家庭实体设备分工与边界</caption>
+        <thead>
+          <tr>
+            <th>设备</th>
+            <th>角色</th>
+            <th>网络 / IPv6 状态</th>
+            <th>关键职责</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>运营商光猫</th>
+            <td>桥接（Bridge）</td>
+            <td class="num">透传 PPPoE / MTU 1492</td>
+            <td>只做光电转换，关闭路由与 NAT，避免双层 NAT 与光猫内存瓶颈。</td>
+          </tr>
+          <tr>
+            <th>NanoPi R5C</th>
+            <td>唯一主路由 + 代理网关</td>
+            <td class="num">LAN <code>192.168.1.1</code> 纯 IPv4<br>WAN 保留公网 v6</td>
+            <td>PPPoE 拨号、关闭 LAN RA/DHCPv6、Nikki TProxy 接管全家流量与 53 端口劫持。</td>
+          </tr>
+          <tr>
+            <th>水星 SE109 Pro</th>
+            <td>二层交换机</td>
+            <td class="num">纯二层转发</td>
+            <td>扩展有线端口，汇聚下联 AP 与台式/NAS 等有线设备。</td>
+          </tr>
+          <tr>
+            <th>小米 BE6500 Pro + BE3600</th>
+            <td>有线回程 Mesh AP</td>
+            <td class="num">AP 模式（非路由）</td>
+            <td>只负责无线接入与漫游，不分配 DHCP，不干扰 R5C 网关与 DNS 下发。</td>
+          </tr>
+          <tr>
+            <th>Mac / iOS / Android</th>
+            <td>家庭终端</td>
+            <td class="num">默认不开启本地代理</td>
+            <td>关闭浏览器安全 DNS / Android 私人 DNS；出门开 FlClash，忘关回家时双开也能正常使用。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 2: Rules Funnel -->
+  <section id="funnel">
+    <div class="section-head">
+      <h2>2. 重构后的 7 层分流漏斗与联动锚点</h2>
+      <span class="section-kicker">RULE FUNNEL &amp; CROSS-SECTION ANCHORS</span>
+    </div>
+
+    <p style="color:var(--text2);margin-block-end:16px">
+      规则自上而下匹配，顺序决定一切。本次改造不碰全局设置（<code>ipv6: true</code>、<code>dns.ipv6: false</code>、<code>fake-ip</code>、<code>sniffer</code> 均实测正常），只围绕 <strong>DNS 统一收口</strong>、<strong>大陆裸 IP 前置</strong>、<strong>WebRTC STUN 独立控制</strong> 与 <strong>FaceTime 保护</strong> 对漏斗做精准手术。
+    </p>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-funnel-cap">
+      <table class="stack-table" style="--label-2:'核心规则';--label-3:'目标策略组';--label-4:'设计意图与联动说明'">
+        <caption id="tbl-funnel-cap">表 2-1 · 改造后完整分流顺序（standard / template / simple 三模板同步）</caption>
+        <thead>
+          <tr>
+            <th>层级</th>
+            <th>核心规则</th>
+            <th>目标策略组</th>
+            <th>设计意图与联动说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>1 · 底层安全</th>
+            <td><code>IP-CIDR6,::/0,REJECT,no-resolve</code><br><code>GEOIP,LAN</code> / <code>private</code> / <code>tailscale</code> / <code>category-pt</code></td>
+            <td><span class="badge red">REJECT</span> / <span class="badge green">DIRECT</span></td>
+            <td>最高优先级免 DNS 解析；IPv6 kill switch 防止终端双栈泄露，本地与 Tailscale 直连。</td>
+          </tr>
+          <tr>
+            <th>1.1 · 境外 DNS <span class="badge purple">新增收口</span></th>
+            <td><code>1.1.1.1</code> / <code>1.0.0.1</code> / <code>8.8.8.8</code> / <code>8.8.4.4</code><br><code>cloudflare-dns.com</code> / <code>one.one.one.one</code> / <code>dns.google</code> / <code>dns.google.com</code></td>
+            <td><span class="badge purple">🧭 DNS出口</span></td>
+            <td>联动 <code>dns.respect-rules: true</code>。不限协议/端口，一把接住 UDP 53 / DoT 853 / DoH 443；防止 <code>dns=dot</code> 下 <code>dns.google</code> 误落 6 节 <code>GEOSITE,google</code>。</td>
+          </tr>
+          <tr>
+            <th>2 · 个人干预 &amp; 腾讯</th>
+            <td><code>auto-proxy</code> / <code>developer-downloads</code> / <code>auto-direct</code> / <code>mirouter</code> / <code>auto-reject</code> / <code>awavenue-ads</code> / <code>tencent+</code> / <code>tencent</code></td>
+            <td><span class="badge blue">节点</span> / <span class="badge green">DIRECT</span> / <span class="badge gray">广告过滤</span></td>
+            <td><code>auto-direct</code> 已补全自建节点 IP 防双开套娃；<code>tencent+</code> 新增 <code>qq.com.cn</code> 与多端微信进程直连；<code>auto-direct</code> 与 <code>awavenue-ads</code> 拉取代理改为 <code>🌐 节点选择</code> 解决 503 EOF。</td>
+          </tr>
+          <tr>
+            <th>3 · Apple 生态</th>
+            <td><code>apple+</code> / <code>apns</code> / <code>appletv</code> / <code>apple-system-update</code> / <code>GEOSITE,apple</code></td>
+            <td><span class="badge green">🍉 Apple服务</span> / <span class="badge blue">📺 油管</span> / <span class="badge red">🍎 Apple更新</span></td>
+            <td><code>apns.yaml</code> 新增 <code>AND,((NETWORK,UDP),(DST-PORT,3478-3497/16384-16387),(IP-CIDR,17.0.0.0/8,no-resolve))</code>，保护 FaceTime 又不误伤 Apple TV+（<code>17.253.x.x:443</code>）。</td>
+          </tr>
+          <tr>
+            <th>3.1 · 大陆裸 IP <span class="badge cyan">前置优化</span></th>
+            <td><code>GEOIP,CN,DIRECT,no-resolve</code></td>
+            <td><span class="badge green">DIRECT</span></td>
+            <td>从第 7 节前置至此。带 <code>no-resolve</code> 跳过所有 Fake-IP 域名，仅短路大陆裸 IP（微信动态 CDN UDP 443、国内语音、双开 FlClash <code>DIRECT</code> 流量）。</td>
+          </tr>
+          <tr>
+            <th>3.2 · 境外 STUN <span class="badge purple">新增控制</span></th>
+            <td><code>AND,((NETWORK,UDP),(DST-PORT,3478/19302))</code></td>
+            <td><span class="badge purple">📡 STUN出口</span></td>
+            <td>联动 <code>fake-ip-filter</code> 的 <code>stun.*</code> / <code>turn.*</code>。因大陆 IP 已在 3.1 直连、FaceTime 已在 3 节命中，此处仅接管境外 WebRTC STUN。</td>
+          </tr>
+          <tr>
+            <th>4 · 媒体与社交</th>
+            <td><code>youtube-video</code> / <code>twitter-media</code> / <code>telegram-all</code> / <code>twitter</code> / <code>tiktok</code> / <code>linkedin</code> / <code>google-account</code> / <code>youtube</code> / <code>spotify</code> / <code>google-search</code></td>
+            <td><span class="badge blue">各专用组</span></td>
+            <td>保持原顺序不变，<code>google-account</code> 归属 <code>Antigravity专用</code>。</td>
+          </tr>
+          <tr>
+            <th>5 · AI 专用分流</th>
+            <td>AI QUIC 阻断（UDP 443 REJECT）+ 桌面/Android 进程规则 + <code>claude+</code> / <code>anthropic</code> / <code>antigravity+</code> / <code>openai</code> / <code>openai+</code></td>
+            <td><span class="badge purple">Claude专用</span> / <span class="badge blue">OpenAI专用</span> / <span class="badge cyan">Antigravity专用</span></td>
+            <td>保持与 <code>device.go</code> 五端进程锚点逻辑兼容；<code>🚕</code> 与 <code>🛟</code> 同出 <code>217.216.188.217</code>，可无感互切。</td>
+          </tr>
+          <tr>
+            <th>6–7 · 兜底回退</th>
+            <td><code>GEOSITE,google</code> → <code>GEOSITE,geolocation-!cn</code> → <code>GEOSITE,cn</code> → <code>MATCH</code></td>
+            <td><span class="badge blue">🌐 节点选择</span> / <span class="badge green">DIRECT</span></td>
+            <td><code>GEOSITE,cn</code> 保留在最后而非提前，避免 11 万条混合规则里的 <code>dl.google.com</code> / <code>linkedin.cn</code> 抢走第 4–6 节海外流量。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box green">
+      <strong>双向联动注释规范：</strong>在三份模板中，凡涉及跨段联动的配置（<code>dns.respect-rules</code> ↔ <code>🧭 DNS出口</code> ↔ <code>rules 1.1</code>，以及 <code>dns.fake-ip-filter</code> 的 <code>stun.*</code> ↔ <code>📡 STUN出口</code> ↔ <code>rules 3.2</code>）均写了互相锚定位置的注释。且 <code>oralcure-subscription</code> 的 <code>ruleCommentMap</code> 会把 <code>rules</code> 上的注释完整保留到下发给 R5C 与客户端的最终 YAML 中。
+    </div>
+  </section>
+
+  <!-- Section 3: Claude Risk Control & DNS -->
+  <section id="claude-dns">
+    <div class="section-head">
+      <h2>3. Claude 风控一致性与 DNS / WebRTC 实测</h2>
+      <span class="section-kicker">CONSISTENCY AUDIT · DNS · WEBRTC · IPV6</span>
+    </div>
+
+    <p style="color:var(--text2);margin-block-end:16px">
+      对照风控核心原则——<strong>风控看的是一致性，不是单一指标</strong>——对 R5C 现网逐项实测，结论是：IPv6、DNS 泄露、VPS 出站 IP 版本原本全部达标；真正需要补齐的是 <strong>WebRTC STUN 出口对齐</strong> 与 <strong>DNS 上游统一收口</strong>。
+    </p>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>R5C 对 <code>claude.ai</code> 实测解析结果 <span class="badge green">零泄露</span></h3>
+        <div class="metric-row">
+          <span class="metric-name"><code>dig @192.168.1.1 A claude.ai</code></span>
+          <span class="metric-val good">198.19.2.113 (3ms · Fake-IP)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name"><code>dig @192.168.1.1 AAAA claude.ai</code></span>
+          <span class="metric-val good">NOERROR / 0 条（不查上游）</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name"><code>dig @192.168.1.1 TYPE65 claude.ai</code></span>
+          <span class="metric-val good">NOERROR / 0 条 (4ms · 拦截 HTTPS)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name"><code>dig @192.168.1.1 TXT whoami.ds.akahelp.net</code></span>
+          <span class="metric-val">CF <code>162.159.97.49</code> · HK <code>145.79.143.0/24</code></span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name"><code>claude.ai/cdn-cgi/trace</code>（3 次连测）</span>
+          <span class="metric-val good">3/3 均为 217.216.188.217 (US)</span>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>为什么 DNS 不需要强绑 <code>Claude专用</code>？ <span class="badge blue">机制澄清</span></h3>
+        <p>排在 <code>Claude专用</code> 前面的全部规则集均规范带 <code>no-resolve</code>。访问 <code>claude.ai</code> 时：</p>
+        <ul>
+          <li><strong>业务域名根本不查本地 DoH</strong>：<code>A</code> 返回 Fake-IP，<code>AAAA</code> / <code>TYPE65</code> 回空，域名原样发往洛杉矶 VPS 由远端本地解析，天然与洛杉矶出口一致。</li>
+          <li><strong>什么时候才会触发 <code>🧭 DNS出口</code>？</strong>仅 4 类：① <code>fake-ip-filter</code> 中的境外域名（如 <code>stun.*</code>）；② <code>TXT/SRV/MX</code> 等无法 Fake-IP 的特殊记录；③ 客户端绕过 53 端口自建 DoH/DoT；④ 关闭 Fake-IP 时的查询。</li>
+          <li><strong>灵活切换</strong>：<code>🧭 DNS出口</code> 默认 <code>🌐 节点选择</code>（香港 30ms 低延迟 + 4 路高可用），同时提供 <code>Claude专用</code> / <code>OpenAI专用</code> / <code>Antigravity专用</code>，需要同出口测试时面板一键切换，平时不拖慢全屋、不烧家宽流量。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quote-box warn">
+      <strong>已知保留项（已明确暂不做 C1 / C4）：</strong>核对 AWAvenue 最新 980 条规则，与 Claude 依赖冲突的仅有 <code>api.statsig.com</code> 与 <code>statsigapi.net</code>；付款页的 Stripe（<code>js.stripe.com</code> / <code>m.stripe.network</code>）目前走 <code>🌐 节点选择</code>。本次按最小改动原则保持 Claude 规则在第 5 节不变；后续如遇 Claude 网页功能开关异常或付款风控，可优先在 zashboard 连接日志筛 <code>awavenue-ads</code> 的 REJECT 记录。
+    </div>
+  </section>
+
+  <!-- Section 4: VPS Setup, Kernel Tuning & Dual-Stack In / IPv4 Out -->
+  <section id="vps-egress">
+    <div class="section-head">
+      <h2>4. VPS 服务端部署、内核加速与「双栈入站 · IPv4 出站」</h2>
+      <span class="section-kicker">SING-BOX · BBR/FQ TUNING · DUAL-STACK IN / IPV4 OUT</span>
+    </div>
+
+    <p style="color:var(--text2);margin-block-end:16px">
+      以 <code>vps.taxi</code> 洛杉矶主力 AI 节点（<code>217.216.188.217</code> / <code>2402:1920:fc:bc::2</code>）为例：OpenAI 等服务的风控对机房 IPv6 段极为敏感，直接用 IPv6 访问容易触发拒绝服务或双栈 IP 来回跳变。因此服务端采用<strong>「入站双栈（IPv4/IPv6 皆可连）· 出站固定 IPv4」</strong>架构——去程吃满移动 IPv6 直连红利，出站始终向目标网站呈现干净稳定的单一 IPv4。
+    </p>
+
+    <div class="diagram-card">
+      <div class="diagram-title">
+        <span>图 4-1 · VPS「双栈入站 · 固定 IPv4 出站」模型（以 taxi 洛杉矶 sing-box 为例）</span>
+        <span class="badge purple">Ingress v4/v6 · Egress IPv4</span>
+      </div>
+      <svg viewBox="0 0 1060 170" role="img" aria-label="VPS 双栈入站固定 IPv4 出站示意图：R5C 与终端通过 IPv6 或 IPv4 连入 sing-box 监听的 60001/60002/60003/60006 端口，服务端按 prefer_ipv4 或 ipv4_only 解析域名后统一由 IPv4 217.216.188.217 访问 OpenAI 与 Claude">
+        <rect x="16" y="34" width="236" height="102" rx="10" fill="#181c25" stroke="rgba(79,142,247,0.45)"/>
+        <text x="134" y="62" text-anchor="middle" fill="#9cc2ff" font-size="13" font-weight="700">R5C / 终端客户端接入</text>
+        <text x="134" y="84" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="11">优先：IPv6 CMIN2 直连</text>
+        <text x="134" y="104" text-anchor="middle" fill="#e8eaf0" font-family="ui-monospace,monospace" font-size="11">备用：IPv4 直连 / 港转美</text>
+        <text x="134" y="124" text-anchor="middle" fill="#687089" font-size="10.5">只决定客户端到 VPS 的传输段</text>
+
+        <line x1="252" y1="85" x2="322" y2="85" stroke="#4f8ef7" stroke-width="2" marker-end="url(#arr-b)"/>
+        <text x="287" y="74" text-anchor="middle" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="10">v4 / v6</text>
+
+        <rect x="324" y="18" width="388" height="134" rx="12" fill="#1a2130" stroke="#c084fc" stroke-width="1.5"/>
+        <text x="518" y="44" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="750">VPS · sing-box（sb6.sh 一键部署）</text>
+        <text x="518" y="65" text-anchor="middle" fill="#ddb6ff" font-family="ui-monospace,monospace" font-size="11">Inbounds listen: "::"（双栈四协议）</text>
+        <text x="518" y="85" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">60001 Reality · 60002 Hy2 · 60003 TUIC · 60006 AnyTLS</text>
+        <line x1="344" y1="97" x2="692" y2="97" stroke="rgba(255,255,255,0.1)"/>
+        <text x="518" y="117" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="11">DNS &amp; default_domain_resolver: prefer_ipv4 / ipv4_only</text>
+        <text x="518" y="137" text-anchor="middle" fill="#ffcf8b" font-family="ui-monospace,monospace" font-size="10.5">内核调优：BBR + FQ · tcp_mtu_probing=1 · UDP 缓冲扩容</text>
+
+        <line x1="712" y1="85" x2="782" y2="85" stroke="#3dd68c" stroke-width="2" marker-end="url(#arr-g)"/>
+        <text x="747" y="74" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="10">固定 IPv4</text>
+
+        <rect x="784" y="34" width="260" height="102" rx="10" fill="#16221d" stroke="rgba(61,214,140,0.45)"/>
+        <text x="914" y="62" text-anchor="middle" fill="#86efac" font-size="13" font-weight="700">目标网站（Claude / OpenAI）</text>
+        <text x="914" y="86" text-anchor="middle" fill="#e8eaf0" font-family="ui-monospace,monospace" font-size="11.5">仅见 IPv4: 217.216.188.217</text>
+        <text x="914" y="108" text-anchor="middle" fill="#9aa0b4" font-size="11">规避 OpenAI IPv6 段封禁</text>
+        <text x="914" y="126" text-anchor="middle" fill="#9aa0b4" font-size="11">杜绝 v4/v6 出口跳变触发风控</text>
+      </svg>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>① 服务端安装与协议栈（<code>sb6.sh</code>） <span class="badge purple">四协议双栈入站</span></h3>
+        <p>使用自维护脚本 <code>mihomo-rules/scripts/sb6.sh</code>（支持 Debian / Ubuntu / Alpine）安装 <code>sing-box</code> 到 <code>/root/sing-box/</code>：</p>
+        <ul>
+          <li><strong>统一监听 <code>"::"</code></strong>：同时接受 IPv4 与 IPv6 客户端接入，一条脚本拉起 VLESS-Reality（<code>60001</code>）、Hysteria2（<code>60002</code>）、TUIC v5（<code>60003</code>，<code>bbr</code> + <code>native</code>）、AnyTLS（<code>60006</code>）四套协议。</li>
+          <li><strong>出站策略可控</strong>：通过 <code>OUTBOUND_STRATEGY</code> 或 <code>--outbound-strategy</code> 控制解析策略（<code>auto</code> 在双栈机自动选 <code>prefer_ipv4</code>，在纯 v6 机选 <code>prefer_ipv6</code>；对风控严格的 AI 机器可显式指定 <code>ipv4_only</code>）。</li>
+        </ul>
+<pre><code># 双栈 AI 节点部署（强制出站仅解析 IPv4，彻底禁用 IPv6 访问目标站）
+sudo OUTBOUND_STRATEGY=ipv4_only sh sb6.sh
+# 或默认双栈自动（prefer_ipv4）
+sudo sh sb6.sh --outbound-strategy prefer_ipv4</code></pre>
+      </div>
+
+      <div class="panel-card">
+        <h3>② 固定 IPv4 出站配置（sing-box + OS 层） <span class="badge green">防 OpenAI v6 封禁</span></h3>
+        <p>在 <code>taxi</code> 现网 <code>/root/sing-box/conf/config.json</code> 中，<code>dns.strategy</code> 与 <code>route.default_domain_resolver.strategy</code> 统一控制出站 IP 族：</p>
+<pre><code>{
+  "dns": {
+    "servers": [{ "type": "local", "tag": "dns-local" }],
+    "final": "dns-local",
+    "strategy": "prefer_ipv4" // 严格禁 v6 出站时设为 "ipv4_only"
+  },
+  "route": {
+    "final": "direct",
+    "default_domain_resolver": {
+      "server": "dns-local",
+      "strategy": "prefer_ipv4" // 或 "ipv4_only"
+    }
+  }
+}</code></pre>
+        <p style="margin-block-end:0"><strong>操作系统级补充：</strong>在 <code>/etc/gai.conf</code> 取消注释 <code>precedence ::ffff:0:0/96  100</code>，确保宿主机上 <code>curl</code> / 探针等所有进程同样优先 IPv4 出站。</p>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-vps-tune-cap">
+      <table class="stack-table" style="--label-2:'现网参数（taxi）';--label-3:'作用与针对场景'">
+        <caption id="tbl-vps-tune-cap">表 4-1 · VPS 网络加速与 Linux 内核调优参数（实采自 taxi /etc/sysctl.d/99-network-performance.conf）</caption>
+        <thead>
+          <tr>
+            <th>调优维度</th>
+            <th>现网参数（taxi）</th>
+            <th>作用与针对场景</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>拥塞控制与队列</th>
+            <td><code>tcp_congestion_control = bbr</code><br><code>default_qdisc = fq</code></td>
+            <td>跨境高延迟链路（美西 ~150ms）核心加速组合，抗轻微丢包、稳定单线程吞吐。</td>
+          </tr>
+          <tr>
+            <th>TCP / UDP 缓冲</th>
+            <td><code>rmem_max / wmem_max = 13~16 MB</code><br><code>udp_rmem_min / udp_wmem_min = 16384</code></td>
+            <td>匹配高 BDP 跨境管道，并扩容 UDP 缓冲降低 Hysteria2 / TUIC 高并发丢包。</td>
+          </tr>
+          <tr>
+            <th>首包与长连接</th>
+            <td><code>tcp_notsent_lowat = 16384</code><br><code>tcp_slow_start_after_idle = 0</code><br><code>tcp_fastopen = 3</code></td>
+            <td>减少发送队列积压以降低网页 TTFB；长连接空闲后不重回慢启动，保持流式 AI 响应跟手。</td>
+          </tr>
+          <tr>
+            <th>防黑洞与抖动</th>
+            <td><code>tcp_mtu_probing = 1</code><br><code>tcp_ecn = 1</code><br><code>tcp_max_orphans = 32768</code></td>
+            <td>自动探测路径 MTU 避免运营商阻断 ICMP 导致的黑洞；ECN 平滑拥塞抖动；限制孤儿连接防小内存 OOM。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 5: Dual Proxy & WeChat UDP -->
+  <section id="dual-wechat">
+    <div class="section-head">
+      <h2>5. R5C + FlClash 双开共存与微信动态 UDP 治理</h2>
+      <span class="section-kicker">DUAL-PROXY COEXISTENCE &amp; WECHAT UDP</span>
+    </div>
+
+    <p style="color:var(--text2);margin-block-end:16px">
+      人难免忘关 MacBook 或手机上的 FlClash 就回到家。通过对双开场景的实时抓流，我们确认了微信传图的真实协议路径，顺手抓出了两处隐藏的现网报错并一并根治。
+    </p>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-capture-cap">
+      <table class="stack-table" style="--label-2:'现场抓流证据';--label-3:'根因定位';--label-4:'本次根治措施'">
+        <caption id="tbl-capture-cap">表 5-1 · 双开实测抓包发现与闭环修复</caption>
+        <thead>
+          <tr>
+            <th>问题现象</th>
+            <th>现场抓流证据</th>
+            <th>根因定位</th>
+            <th>本次根治措施</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>微信传图走动态 UDP</th>
+            <td><code>[udp] proc=WeChat dst=117.185.129.61:443 up=978KB</code></td>
+            <td>微信传图走纯 IP UDP 443（QUIC）连上海移动边缘 CDN（AS9808），不在腾讯 ASN 内，静态 IP 追不完。</td>
+            <td><strong>双保险：</strong>路由侧将 <code>GEOIP,CN,DIRECT,no-resolve</code> 前置到 3.1 节；端侧在 <code>tencent+.yaml</code> 加 <code>WeChat*</code> / <code>Weixin.exe</code> / <code>com.tencent.mm</code> 进程直连。</td>
+          </tr>
+          <tr>
+            <th>微信调度 Fake-IP 错位</th>
+            <td><code>dns.weixin.qq.com.cn</code> 未命中 <code>+.qq.com</code></td>
+            <td><code>fake-ip-filter</code> 漏了 <code>+.qq.com.cn</code>，双开切换时易在 <code>198.18</code> 与 <code>198.19</code> 之间残留错位。</td>
+            <td>三份模板 <code>fake-ip-filter</code> 补 <code>+.qq.com.cn</code>，<code>tencent+.yaml</code> 同步补 <code>DOMAIN-SUFFIX,qq.com.cn</code>。</td>
+          </tr>
+          <tr>
+            <th>新节点双开套娃丢包</th>
+            <td><code>195.58.149.66</code> / <code>23.236.75.158</code> UDP 走 <code>Match → HK</code> 且 <code>down=0</code></td>
+            <td>新增的 PEER1237、vmiss、Skyline、v6vps 节点 IP 未写进 <code>auto-direct.yaml</code>，被 R5C 二次代理套娃。</td>
+            <td>全部 6 个缺失自建节点 IP/IPv6 补进 <code>mihomo-rules/rules/auto-direct.yaml</code>（共 159 条）。</td>
+          </tr>
+          <tr>
+            <th>规则集拉取 503 EOF</th>
+            <td>R5C <code>core.log</code> 连续报 <code>auto-direct</code> / <code>awavenue-ads</code> pull error: <code>EOF</code></td>
+            <td>这两个 rule-provider 写死 <code>proxy: DIRECT</code> 直连 <code>cdn.jsdelivr.net</code>，在移动宽带下被阻断，导致 R5C 卡在 12-17 旧规则。</td>
+            <td>三份模板将两者拉取代理统一改为 <code>proxy: 🌐 节点选择</code>，实测刷新全部返回 <code>HTTP 204</code>。</td>
+          </tr>
+          <tr>
+            <th>FaceTime 潜在误伤</th>
+            <td><code>apns.yaml</code> 仅含 5 个 APNs 子网，缺 <code>17.0.0.0/8</code></td>
+            <td>FaceTime 纯 IP UDP 3478 若落在这 5 个子网外会撞 3.2 节 STUN；而裸写 <code>17/8</code> 又会误劫持 <code>hls.itunes.apple.com</code>（<code>17.253.85.144</code>）。</td>
+            <td>在 <code>apns.yaml</code> 加端口限定 <code>AND</code> 规则（仅匹配 Apple <code>17/8</code> 的 UDP <code>3478-3497/16384-16387</code>），零冲突。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 6: Simplicity Comparison -->
+  <section id="compare">
+    <div class="section-head">
+      <h2>6. 架构复盘：与极简机场配置（<code>赔钱机场.yaml</code>）对照</h2>
+      <span class="section-kicker">SIMPLICITY VS NECESSARY COMPLEXITY</span>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-cmp-cap">
+      <table class="stack-table" style="--label-2:'极简机场配置（赔钱机场.yaml）';--label-3:'当前 R5C / oralcure 体系';--label-4:'架构取舍结论'">
+        <caption id="tbl-cmp-cap">表 6-1 · 本质复杂度与偶然复杂度拆解</caption>
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>极简机场配置（赔钱机场.yaml）</th>
+            <th>当前 R5C / oralcure 体系</th>
+            <th>架构取舍结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>大陆裸 IP 放行</th>
+            <td class="good">第 763 行前置 <code>GEOIP,cn,DIRECT,no-resolve</code></td>
+            <td class="good">本次已吸收：前置至 3.1 节</td>
+            <td><strong>直接抄它的精华</strong>——一条规则解决国内动态 UDP，不干扰 Fake-IP。</td>
+          </tr>
+          <tr>
+            <th>DNS 防泄露</th>
+            <td class="bad"><code>nameserver</code> 用国内明文，<code>fallback</code> 混阿里/腾讯，含无效字段</td>
+            <td class="good">Fake-IP + 国内外分流 DoH + <code>🧭 DNS出口</code></td>
+            <td><strong>不可妥协</strong>——AI 与风控场景下必须守住 DNS 边界。</td>
+          </tr>
+          <tr>
+            <th>AI 固定出口</th>
+            <td class="bad">混在 <code>url-test</code> 自动选择，港日新美乱跳</td>
+            <td class="good">Claude / OpenAI / Antigravity 独立固定 LA IPv4</td>
+            <td><strong>不可妥协</strong>——防风控封号的刚需。</td>
+          </tr>
+          <tr>
+            <th>IPv6 与多端</th>
+            <td class="muted"><code>ipv6: false</code>，仅单机桌面风格</td>
+            <td class="good">WAN v6 连自建专线 + 5 端设备渲染 + 双开隔离</td>
+            <td><strong>刚需保留</strong>——通过清晰分层压住维护成本。</td>
+          </tr>
+          <tr>
+            <th>策略组与规则集</th>
+            <td class="good">9 组、0 外部规则集、零拉取故障</td>
+            <td class="warn">30+ 组、20 个远程 <code>rule-providers</code></td>
+            <td><strong>后续减法方向</strong>——运行一周后，长期不手动切的组与碎片规则集可考虑合并瘦身。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 7: Verification, Commits & Runbook -->
+  <section id="verify">
+    <div class="section-head">
+      <h2>7. 变更记录、现网验收与运维手册</h2>
+      <span class="section-kicker">COMMITS · LIVE VERIFICATION · RUNBOOK</span>
+    </div>
+
+    <div class="commit-list">
+      <div class="commit-card">
+        <h3>oralcure-subscription (master)</h3>
+        <div class="commit-item"><code>6de1d88</code> 同步移动节点，新增 <code>🧭 DNS出口</code> 与 <code>📡 STUN出口</code> 及 1.1 / 3.1 联动注释</div>
+        <div class="commit-item"><code>2ab8875</code> 补 <code>+.qq.com.cn</code>，修复 <code>auto-direct</code> / <code>awavenue-ads</code> 拉取代理为 <code>🌐 节点选择</code></div>
+        <div class="commit-item"><code>2a924f8</code> 将 <code>GEOIP,CN,DIRECT,no-resolve</code> 前置到 3.1 节并简化 3.2 STUN 规则</div>
+      </div>
+      <div class="commit-card">
+        <h3>mihomo-rules (main)</h3>
+        <div class="commit-item"><code>e9feeb7c</code> <code>apns.yaml</code> 新增 Apple <code>17.0.0.0/8</code> FaceTime UDP 中继/STUN 规则（14 条）</div>
+        <div class="commit-item"><code>4784dcb7</code> <code>auto-direct.yaml</code> 补齐 PEER1237、vmiss、Skyline、v6vps 节点直连防套娃（159 条）</div>
+        <div class="commit-item"><code>ecf9caed</code> <code>tencent+.yaml</code> 新增 <code>qq.com.cn</code> 与 Mac/Windows/Android 微信进程直连（36 条）</div>
+      </div>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-verify-cap">
+      <table class="stack-table" style="--label-2:'检查命令 / 指标';--label-3:'实测结果';--label-4:'状态'">
+        <caption id="tbl-verify-cap">表 7-1 · 上线后 R5C 与 Mac 实测验收基线（2026-12-20）</caption>
+        <thead>
+          <tr>
+            <th>验收项</th>
+            <th>检查命令 / 指标</th>
+            <th>实测结果</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>模板与单测</th>
+            <td><code>go test ./...</code> + <code>mihomo -t</code>（3 模板）</td>
+            <td><code>internal/app</code> PASS (16.2s)；3 份 YAML 全部 <code>test is successful</code></td>
+            <td><span class="badge green">通过</span></td>
+          </tr>
+          <tr>
+            <th>oralcure 服务端</th>
+            <td><code>/healthz</code> &amp; <code>systemd</code></td>
+            <td>返回 <code>ok</code>，服务 <code>active</code>，原模板均按时间戳备份</td>
+            <td><span class="badge green">通过</span></td>
+          </tr>
+          <tr>
+            <th>R5C Nikki 启动</th>
+            <td><code>/var/log/nikki/app.log</code></td>
+            <td><code>Check passed</code> → <code>Test passed</code> → <code>Start</code> → <code>Hijack successful</code></td>
+            <td><span class="badge green">通过</span></td>
+          </tr>
+          <tr>
+            <th>规则集热刷新</th>
+            <td><code>PUT /providers/rules/*</code></td>
+            <td>全部 <code>HTTP 204</code>：<code>apns: 14</code> / <code>auto-direct: 159</code> / <code>awavenue-ads: 980</code> / <code>tencent+: 36</code></td>
+            <td><span class="badge green">通过</span></td>
+          </tr>
+          <tr>
+            <th>Claude 出站</th>
+            <td><code>curl https://claude.ai/cdn-cgi/trace</code></td>
+            <td class="num"><code>ip=217.216.188.217 loc=US</code></td>
+            <td><span class="badge green">通过</span></td>
+          </tr>
+          <tr>
+            <th>国内直连延迟</th>
+            <td>Mac 直连经 R5C（无 FlClash）</td>
+            <td class="num"><code>baidu 98ms</code> · <code>bilibili 69ms</code> · <code>apple.com.cn 89ms</code> · <code>weixin 107ms</code></td>
+            <td><span class="badge green">通过</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="accordion" aria-label="人工验收与应急回滚手册">
+      <details open>
+        <summary>人工验收清单（微信语音 / FaceTime / WebRTC 一致性）</summary>
+        <div class="acc-body">
+          <ul>
+            <li><strong>客户端同步：</strong>在 MacBook / Android 的 FlClash 点一次「更新订阅 + 刷新规则集」获取最新 <code>tencent+</code>、<code>auto-direct</code> 与 3.1 节模板；日常在家保持 FlClash 关闭，全权交给 R5C。</li>
+            <li><strong>微信语音 &amp; 发图：</strong>打开 R5C zashboard <code>http://192.168.1.1:9090/ui/</code> → 连接页，拨 10 秒语音或发原图，确认命中 <code>tencent+</code> / <code>tencent</code> / <code>GEOIP,CN</code> 走 <code>DIRECT</code>。</li>
+            <li><strong>FaceTime：</strong>拨 10 秒 FaceTime 音频，连接页筛 <code>17.</code> / <code>3478</code>，确认命中 <code>apns</code> 走 <code>🍉 Apple服务 (DIRECT)</code> 而非 <code>📡 STUN出口</code>。</li>
+            <li><strong>WebRTC 对齐：</strong>访问 <code>browserleaks.com/webrtc</code>，默认显示香港节点 IP；做 Claude 注册/付款前在面板把 <code>📡 STUN出口</code> 切到 <code>Claude专用</code>，刷新应显示 <code>217.216.188.217</code>，操作完切回 <code>🌐 节点选择</code>。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>应急回滚命令（R5C 本地与 oralcure 服务端）</summary>
+        <div class="acc-body">
+          <p><strong>R5C 秒级回滚至变更前订阅：</strong></p>
+<pre><code>ssh r5c 'ls -lt /etc/nikki/subscriptions/subscription.yaml.bak-* | head -5
+cp -a /etc/nikki/subscriptions/subscription.yaml.bak-&lt;timestamp&gt; /etc/nikki/subscriptions/subscription.yaml
+/etc/init.d/nikki restart'</code></pre>
+          <p><strong>oralcure 服务端模板回滚：</strong></p>
+<pre><code>ssh oralcure 'ls -ldt /var/lib/oralcure-subscription/backups-* | head -5
+cp -a /var/lib/oralcure-subscription/backups-&lt;timestamp&gt;/*.yaml /var/lib/oralcure-subscription/
+chown oralcure-sub:oralcure-sub /var/lib/oralcure-subscription/{standard,template,simple}.yaml'</code></pre>
+        </div>
+      </details>
+
+      <details>
+        <summary>终端防泄露提醒（路由器无法拦截的客户端配置）</summary>
+        <div class="acc-body">
+          <ul>
+            <li><strong>Chrome / Edge 安全 DNS：</strong>保持「使用当前服务提供商」或关闭，不要指定国内 DoH，避免绕过 R5C 53 端口劫持与 Fake-IP。</li>
+            <li><strong>Android 私人 DNS：</strong>设为「关闭」或「自动」，不要手动填国内 DoT 域名。</li>
+            <li><strong>Claude 专用浏览器：</strong>如需进一步降低风控特征，可将浏览器时区与语言与洛杉矶出口（<code>America/Los_Angeles</code> + <code>en-US</code>）保持一致。</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    NanoPi R5C Gateway Lab · 家庭网络实体拓扑与 Mihomo 分流改造报告 · 2026-12-20
+  </footer>
+</main>
+</body>
+</html>
