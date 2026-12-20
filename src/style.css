@@ -1,16 +1,29 @@
 :root {
-  --bg: #0f1117;
-  --bg2: #181c25;
-  --bg3: #1e2333;
-  --border: rgba(255,255,255,0.08);
-  --text: #e8eaf0;
-  --text2: #9aa0b4;
-  --accent: #4f8ef7;
-  --green: #3dd68c;
+  color-scheme: light;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  --bg: light-dark(#f7f6f2, #0f1117);
+  --bg2: light-dark(#ffffff, #181c25);
+  --bg3: light-dark(#efede6, #1e2333);
+  --header-bg: light-dark(rgba(247, 246, 242, 0.92), rgba(15, 17, 23, 0.92));
+  --border: light-dark(rgba(24, 30, 44, 0.1), rgba(255, 255, 255, 0.08));
+  --border2: light-dark(rgba(24, 30, 44, 0.18), rgba(255, 255, 255, 0.16));
+  --text: light-dark(#18202c, #e8eaf0);
+  --text2: light-dark(#4b5568, #9aa0b4);
+  --accent: light-dark(#2563eb, #4f8ef7);
+  --green: light-dark(#15803d, #3dd68c);
+  --card-shadow: light-dark(0 6px 20px rgba(24, 30, 44, 0.08), 0 8px 24px rgba(0, 0, 0, 0.3));
+  --tip-shadow: light-dark(0 4px 14px rgba(24, 30, 44, 0.14), 0 4px 14px rgba(0, 0, 0, 0.35));
+
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
   font-size: 15px;
-  line-height: 1.6;
-  color-scheme: dark;
+  line-height: 1.65;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -18,13 +31,18 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-body { min-height: 100svh; }
+body { min-height: 100svh; background: var(--bg); color: var(--text); }
+
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 header {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(15,17,23,0.92);
+  background: var(--header-bg);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
@@ -33,10 +51,11 @@ header {
   max-width: 1100px;
   margin: 0 auto;
   padding: 0 24px;
-  height: 52px;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .brand {
@@ -44,8 +63,45 @@ header {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 12px inherit;
+  color: var(--text);
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 4px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  background: var(--bg3);
+}
+
+.theme-toggle .mode-light { display: none; }
+.theme-toggle .mode-dark { display: inline-flex; align-items: center; gap: 5px; }
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .mode-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .mode-dark {
+  display: none;
 }
 
 .status-badge {
@@ -53,18 +109,19 @@ header {
   align-items: center;
   gap: 6px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--green);
-  background: rgba(61,214,140,0.1);
-  border: 1px solid rgba(61,214,140,0.25);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 30%, transparent);
   border-radius: 20px;
-  padding: 3px 10px;
+  padding: 4px 11px;
   text-decoration: none;
   transition: background 0.2s, border-color 0.2s;
 }
 
 a.status-badge:hover {
-  background: rgba(61,214,140,0.18);
-  border-color: rgba(61,214,140,0.5);
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  border-color: color-mix(in srgb, var(--green) 55%, transparent);
 }
 
 a.status-badge[data-tip] {
@@ -79,11 +136,11 @@ a.status-badge[data-tip]::after {
   white-space: nowrap;
   font-size: 12px;
   color: var(--text);
-  background: var(--bg3);
-  border: 1px solid var(--border);
+  background: var(--bg2);
+  border: 1px solid var(--border2);
   border-radius: 6px;
   padding: 5px 9px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  box-shadow: var(--tip-shadow);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-2px);
@@ -99,7 +156,7 @@ a.status-badge[data-tip]:hover::after {
 }
 
 .hero-note {
-  margin-top: 14px;
+  margin-top: 12px;
   font-size: 13px;
   color: var(--text2);
 }
@@ -119,7 +176,7 @@ a.status-badge[data-tip]:hover::after {
   height: 6px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 6px var(--green);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--green) 60%, transparent);
   animation: pulse 2s infinite;
 }
 
@@ -136,20 +193,20 @@ main {
 
 .hero {
   text-align: center;
-  padding: 64px 0 48px;
+  padding: 56px 0 42px;
 }
 
 .hero h1 {
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -1px;
+  font-size: 38px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
   color: var(--text);
   margin-bottom: 12px;
 }
 
 .hero p {
   color: var(--text2);
-  font-size: 16px;
+  font-size: 15.5px;
 }
 
 .grid {
@@ -164,16 +221,16 @@ main {
   background: var(--bg2);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 24px;
+  padding: 22px 24px;
   text-decoration: none;
   color: inherit;
   transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
 }
 
 .card:hover {
-  border-color: rgba(79,142,247,0.4);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  box-shadow: var(--card-shadow);
 }
 
 .card-top {
@@ -182,40 +239,41 @@ main {
 
 .tag {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--tag-color, var(--accent));
-  background: color-mix(in srgb, var(--tag-color, var(--accent)) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tag-color, var(--accent)) 35%, transparent);
-  border-radius: 4px;
+  color: light-dark(color-mix(in srgb, var(--tag-color, var(--accent)) 78%, #000), var(--tag-color, var(--accent)));
+  background: color-mix(in srgb, var(--tag-color, var(--accent)) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tag-color, var(--accent)) 32%, transparent);
+  border-radius: 5px;
   padding: 2px 8px;
 }
 
 .card h2 {
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text);
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .subtitle {
   font-size: 12px;
+  font-weight: 500;
   color: var(--accent);
   margin-bottom: 10px;
 }
 
 .desc {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text2);
-  line-height: 1.6;
+  line-height: 1.65;
   flex: 1;
 }
 
 .read-more {
   margin-top: 16px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--accent);
 }
 
@@ -231,6 +289,7 @@ footer {
 @media (max-width: 640px) {
   .hero h1 { font-size: 28px; }
   .grid { grid-template-columns: 1fr; }
-  .header-inner { padding: 0 16px; }
+  .header-inner { padding: 0 14px; }
   main { padding: 0 16px 48px; }
+  .status-badge { display: none; }
 }

@@ -248,9 +248,15 @@ document.querySelector('#app').innerHTML = `
       </svg>
       NanoPi R5C Gateway Lab
     </div>
-    <a class="status-badge" href="https://www.ilanzou.com/s/QOIXYvaw" target="_blank" rel="noopener" data-tip="访问密码：小区门牌号">
-      <span class="dot"></span>固件 + Mihomo 文件 ↗
-    </a>
+    <div class="header-actions">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换浅色或深色主题">
+        <span class="mode-dark">🌙 深色</span>
+        <span class="mode-light">☀️ 浅色</span>
+      </button>
+      <a class="status-badge" href="https://www.ilanzou.com/s/QOIXYvaw" target="_blank" rel="noopener" data-tip="访问密码：小区门牌号">
+        <span class="dot"></span>固件 + Mihomo 文件 ↗
+      </a>
+    </div>
   </div>
 </header>
 
@@ -281,3 +287,18 @@ document.querySelector('#app').innerHTML = `
   </footer>
 </main>
 `
+
+const schemeMeta = document.querySelector('meta[name="color-scheme"]')
+const toggleBtn = document.querySelector('#theme-toggle')
+if (schemeMeta && toggleBtn) {
+  toggleBtn.addEventListener('click', () => {
+    const next = schemeMeta.content === 'dark' ? 'light' : 'dark'
+    schemeMeta.content = next
+    try { localStorage.setItem('color-scheme', next) } catch {}
+  })
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme') {
+      schemeMeta.content = e.newValue ?? 'light'
+    }
+  })
+}

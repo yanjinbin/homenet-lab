@@ -3,77 +3,120 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light"}catch{}</script>
 <meta name="description" content="家庭网络实体拓扑与 NanoPi R5C（OpenWrt + Nikki / Mihomo）全屋透明代理分流改造报告：含实体链路架构、7 层分流漏斗、Claude 风控一致性、DNS/STUN 独立收口、R5C 与 FlClash 双开共存及微信动态 UDP 治理实测。">
 <title>家庭网络拓扑与 Mihomo 分流改造报告 · R5C Nikki</title>
 <style>
 :root{
-  color-scheme: only dark;
-  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2333;--bg-card:#141721;
-  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
-  --text:#e8eaf0;--text2:#9aa0b4;--text3:#687089;
-  --blue:#4f8ef7;--green:#3dd68c;--amber:#f5a623;--red:#f06060;--purple:#c084fc;--cyan:#39c6dc;
+  color-scheme: light;
+  &:has(> head > meta[name="color-scheme"][content="dark"]){color-scheme:dark}
+  &:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
+
+  --bg:light-dark(#f7f6f2,#0f1117);
+  --bg2:light-dark(#ffffff,#181c25);
+  --bg3:light-dark(#efede6,#1e2333);
+  --bg-card:light-dark(#fbfaf7,#141721);
+  --bg-head:light-dark(rgba(247,246,242,.94),rgba(15,17,23,.94));
+  --bg-thead:light-dark(#f0eee7,#1b202c);
+  --bg-hover:light-dark(#f5f4ee,#1d2230);
+  --bg-pre:light-dark(#f3f1ea,#11151e);
+  --border:light-dark(rgba(24,30,44,.10),rgba(255,255,255,.08));
+  --border2:light-dark(rgba(24,30,44,.18),rgba(255,255,255,.15));
+  --text:light-dark(#18202c,#e8eaf0);
+  --text2:light-dark(#4b5568,#9aa0b4);
+  --text3:light-dark(#646f84,#687089);
+  --code-fg:light-dark(#1e293b,#c9d1d9);
+  --pre-fg:light-dark(#1e293b,#d6dce8);
+  --blue:light-dark(#2563eb,#4f8ef7);
+  --blue-soft:light-dark(#1d4ed8,#9cc2ff);
+  --green:light-dark(#15803d,#3dd68c);
+  --green-soft:light-dark(#166534,#86efac);
+  --amber:light-dark(#b45309,#f5a623);
+  --amber-soft:light-dark(#92400e,#ffcf8b);
+  --red:light-dark(#dc2626,#f06060);
+  --purple:light-dark(#7e22ce,#c084fc);
+  --purple-soft:light-dark(#6b21a8,#ddb6ff);
+  --cyan:light-dark(#0e7490,#39c6dc);
+  --cyan-soft:light-dark(#155e75,#7ee8fa);
+
+  /* Adaptive SVG surface tokens */
+  --svg-zone:light-dark(#f3f1ea,#121620);
+  --svg-box:light-dark(#ffffff,#181c25);
+  --svg-r5c:light-dark(#eef4ff,#1a2130);
+  --svg-direct:light-dark(#ecfdf3,#16221d);
+  --svg-proxy:light-dark(#eff6ff,#161e2e);
+  --svg-ai:light-dark(#faf5ff,#21182c);
+  --svg-dns:light-dark(#fffbeb,#231d14);
+
   --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,monospace;
   --sans:-apple-system,BlinkMacSystemFont,'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;background:var(--bg)}
-body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.72;-webkit-font-smoothing:antialiased}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14.5px;line-height:1.78;-webkit-font-smoothing:antialiased}
 a{color:var(--blue);text-decoration:none}
 a:hover{text-decoration:underline}
 a:focus-visible,button:focus-visible,summary:focus-visible,.table-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-code{font-family:var(--mono);font-size:.88em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:#c9d1d9;word-break:break-word}
-pre{font-family:var(--mono);font-size:12.5px;line-height:1.65;background:#11151e;border:1px solid var(--border2);border-radius:10px;padding:14px 16px;overflow-x:auto;color:#d6dce8;margin:12px 0}
+code{font-family:var(--mono);font-size:.87em;background:var(--bg3);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:var(--code-fg);word-break:break-word}
+pre{font-family:var(--mono);font-size:12.5px;line-height:1.65;background:var(--bg-pre);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;overflow-x:auto;color:var(--pre-fg);margin:12px 0}
 pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit}
 
 /* Header & Navigation */
-.site-header{position:sticky;inset-block-start:0;z-index:100;background:rgba(15,17,23,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
-.site-nav{block-size:52px;padding-inline:24px;display:flex;align-items:center;gap:14px;max-inline-size:1240px;margin-inline:auto}
+.site-header{position:sticky;inset-block-start:0;z-index:100;background:var(--bg-head);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.site-nav{block-size:54px;padding-inline:24px;display:flex;align-items:center;gap:12px;max-inline-size:1240px;margin-inline:auto}
 .nav-home{font-size:12px;font-weight:650;color:#fff;padding:5px 12px;background:var(--blue);border-radius:6px;white-space:nowrap;flex-shrink:0}
 .nav-home:hover{text-decoration:none;filter:brightness(1.08)}
 .nav-title{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:1}
 .nav-title span{color:var(--green)}
-.nav-links{margin-inline-start:auto;display:flex;align-items:stretch;block-size:52px;overflow-x:auto;list-style:none;gap:2px}
+.nav-links{margin-inline-start:auto;display:flex;align-items:stretch;block-size:54px;overflow-x:auto;list-style:none;gap:2px}
 .nav-links li{display:flex}
-.nav-links a{display:flex;align-items:center;padding-inline:11px;border-block-end:2px solid transparent;color:var(--text2);font-size:12px;white-space:nowrap}
+.nav-links a{display:flex;align-items:center;padding-inline:10px;border-block-end:2px solid transparent;color:var(--text2);font-size:12px;white-space:nowrap}
 .nav-links a:hover{color:var(--text);border-block-end-color:var(--green);text-decoration:none}
-.nav-links a[aria-current="page"]{color:var(--text);font-weight:650;border-block-end-color:var(--blue);background:rgba(79,142,247,.1)}
+.nav-links a[aria-current="page"]{color:var(--text);font-weight:650;border-block-end-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.theme-toggle{display:inline-flex;align-items:center;gap:5px;font:600 12px var(--sans);color:var(--text);background:var(--bg2);border:1px solid var(--border2);border-radius:999px;padding:4px 10px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.theme-toggle:hover{border-color:var(--blue);background:var(--bg3)}
+.theme-toggle .mode-light{display:none}
+.theme-toggle .mode-dark{display:inline-flex;align-items:center;gap:4px}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .mode-light{display:inline-flex;align-items:center;gap:4px}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .mode-dark{display:none}
 
 .wrap{max-inline-size:1120px;margin-inline:auto;padding:0 24px 80px}
-.hero{padding:48px 0 26px}
+.hero{padding:44px 0 26px}
 .eyebrow{color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-block-end:10px}
-.hero h1{font-size:clamp(26px,4.2vw,38px);line-height:1.22;letter-spacing:-.025em;margin-block-end:14px}
-.hero p{max-inline-size:900px;color:var(--text2);font-size:14.5px;line-height:1.8}
+.hero h1{font-size:clamp(26px,4.2vw,38px);line-height:1.24;letter-spacing:-.025em;margin-block-end:14px}
+.hero p{max-inline-size:900px;color:var(--text2);font-size:15px;line-height:1.82}
 
-.meta-bar{margin-block-start:20px;padding:16px 18px;border:1px solid var(--border2);border-inline-start:3px solid var(--green);border-radius:0 10px 10px 0;background:rgba(61,214,140,.05);font-size:12.5px;color:var(--text2);line-height:1.85}
+.meta-bar{margin-block-start:20px;padding:16px 18px;border:1px solid var(--border2);border-inline-start:3px solid var(--green);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--green) 6%,var(--bg2));font-size:13px;color:var(--text2);line-height:1.85}
 .meta-bar strong{color:var(--text)}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:12px}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:rgba(255,255,255,.03)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--border2);color:var(--text2);background:var(--bg3)}
 .chip::before{content:'';inline-size:7px;block-size:7px;border-radius:50%;background:currentColor}
-.chip.green{color:#86efac;border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.1)}
-.chip.blue{color:#9cc2ff;border-color:rgba(79,142,247,.45);background:rgba(79,142,247,.1)}
-.chip.amber{color:#ffcf8b;border-color:rgba(245,166,35,.45);background:rgba(245,166,35,.1)}
-.chip.purple{color:#ddb6ff;border-color:rgba(192,132,252,.45);background:rgba(192,132,252,.1)}
-.chip.cyan{color:#7ee8fa;border-color:rgba(57,198,220,.45);background:rgba(57,198,220,.1)}
+.chip.green{color:var(--green-soft);border-color:color-mix(in srgb,var(--green) 36%,transparent);background:color-mix(in srgb,var(--green) 10%,transparent)}
+.chip.blue{color:var(--blue-soft);border-color:color-mix(in srgb,var(--blue) 36%,transparent);background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.chip.amber{color:var(--amber-soft);border-color:color-mix(in srgb,var(--amber) 36%,transparent);background:color-mix(in srgb,var(--amber) 10%,transparent)}
+.chip.purple{color:var(--purple-soft);border-color:color-mix(in srgb,var(--purple) 36%,transparent);background:color-mix(in srgb,var(--purple) 10%,transparent)}
+.chip.cyan{color:var(--cyan-soft);border-color:color-mix(in srgb,var(--cyan) 36%,transparent);background:color-mix(in srgb,var(--cyan) 10%,transparent)}
 
 /* Verdict cards */
 .verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0 46px}
 .verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
-.verdict-card.green{border-color:rgba(61,214,140,.38);background:linear-gradient(160deg,rgba(61,214,140,.09),transparent 75%),var(--bg2)}
-.verdict-card.blue{border-color:rgba(79,142,247,.38);background:linear-gradient(160deg,rgba(79,142,247,.09),transparent 75%),var(--bg2)}
-.verdict-card.amber{border-color:rgba(245,166,35,.38);background:linear-gradient(160deg,rgba(245,166,35,.09),transparent 75%),var(--bg2)}
-.verdict-card.purple{border-color:rgba(192,132,252,.38);background:linear-gradient(160deg,rgba(192,132,252,.09),transparent 75%),var(--bg2)}
+.verdict-card.green{border-color:color-mix(in srgb,var(--green) 36%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--green) 9%,transparent),transparent 75%),var(--bg2)}
+.verdict-card.blue{border-color:color-mix(in srgb,var(--blue) 36%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--blue) 9%,transparent),transparent 75%),var(--bg2)}
+.verdict-card.amber{border-color:color-mix(in srgb,var(--amber) 36%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--amber) 9%,transparent),transparent 75%),var(--bg2)}
+.verdict-card.purple{border-color:color-mix(in srgb,var(--purple) 36%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--purple) 9%,transparent),transparent 75%),var(--bg2)}
 .verdict-label{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-block-end:6px}
-.verdict-card.green .verdict-label{color:#86efac}
-.verdict-card.blue .verdict-label{color:#9cc2ff}
-.verdict-card.amber .verdict-label{color:#ffcf8b}
-.verdict-card.purple .verdict-label{color:#ddb6ff}
+.verdict-card.green .verdict-label{color:var(--green-soft)}
+.verdict-card.blue .verdict-label{color:var(--blue-soft)}
+.verdict-card.amber .verdict-label{color:var(--amber-soft)}
+.verdict-card.purple .verdict-label{color:var(--purple-soft)}
 .verdict-value{font-size:18px;font-weight:750;line-height:1.3;margin-block-end:8px}
-.verdict-desc{font-size:12.5px;color:var(--text2);line-height:1.68}
+.verdict-desc{font-size:13px;color:var(--text2);line-height:1.7}
 
 /* Sections */
 section{min-inline-size:0;margin-block-end:58px;scroll-margin-top:72px}
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-block-end:12px;margin-block-end:20px;flex-wrap:wrap}
-.section-head h2{font-size:20px;line-height:1.3}
+.section-head h2{font-size:20px;line-height:1.32}
 .section-kicker{font:10px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 
 /* Diagram canvas */
@@ -85,8 +128,8 @@ section{min-inline-size:0;margin-block-end:58px;scroll-margin-top:72px}
 .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-block-end:18px}
 .panel-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
 .panel-card h3{font-size:15px;margin-block-end:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.panel-card p{font-size:13px;color:var(--text2);margin-block-end:10px;line-height:1.7}
-.panel-card ul{padding-inline-start:18px;color:var(--text2);font-size:13px}
+.panel-card p{font-size:13.5px;color:var(--text2);margin-block-end:10px;line-height:1.72}
+.panel-card ul{padding-inline-start:18px;color:var(--text2);font-size:13.5px}
 .panel-card li{margin-block-end:6px}
 .panel-card li strong{color:var(--text)}
 
@@ -97,14 +140,14 @@ section{min-inline-size:0;margin-block-end:58px;scroll-margin-top:72px}
 
 /* Responsive tables (modern-web-guidance: responsive-table) */
 .table-wrap{overflow:auto;max-inline-size:100%;max-block-size:min(580px,78vh);border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-block-end:18px;container-type:inline-size}
-table{inline-size:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:left}
+table{inline-size:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;text-align:left}
 caption{caption-side:top;text-align:left;padding:12px 14px 8px;font:650 12px var(--mono);color:var(--text2);background:var(--bg2);border-bottom:1px solid var(--border)}
 thead{position:sticky;inset-block-start:0;z-index:2}
-thead th{background:#1b202c;color:var(--text2);font-weight:650;font-size:12px;letter-spacing:.03em;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
+thead th{background:var(--bg-thead);color:var(--text2);font-weight:650;font-size:12px;letter-spacing:.03em;white-space:nowrap;padding:11px 14px;border-bottom:1px solid var(--border2)}
 tbody th,tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
 tbody th{position:sticky;inset-inline-start:0;z-index:1;background:var(--bg2);font-weight:650;color:var(--text);white-space:nowrap}
 tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
-tbody tr:hover th,tbody tr:hover td{background:#1d2230}
+tbody tr:hover th,tbody tr:hover td{background:var(--bg-hover)}
 .num{font-family:var(--mono);white-space:nowrap}
 .good{color:var(--green);font-weight:650}
 .warn{color:var(--amber);font-weight:650}
@@ -116,7 +159,7 @@ tbody tr:hover th,tbody tr:hover td{background:#1d2230}
   .stack-table,.stack-table thead,.stack-table tbody,.stack-table tr,.stack-table th,.stack-table td{display:block}
   .stack-table thead{display:none}
   .stack-table tr{margin:10px;border:1px solid var(--border2);border-radius:8px;overflow:hidden;background:var(--bg-card)}
-  .stack-table tbody th{position:sticky;inset-block-start:0;inset-inline-start:auto;z-index:2;background:#1b202c;border-bottom:1px solid var(--border2);white-space:normal}
+  .stack-table tbody th{position:sticky;inset-block-start:0;inset-inline-start:auto;z-index:2;background:var(--bg-thead);border-bottom:1px solid var(--border2);white-space:normal}
   .stack-table tbody td{border-bottom:1px dashed var(--border);padding:8px 12px}
   .stack-table tbody td:last-child{border-bottom:none}
   .stack-table tbody td::before{display:inline-block;font:650 11px var(--mono);color:var(--text3);margin-inline-end:6px}
@@ -128,31 +171,31 @@ tbody tr:hover th,tbody tr:hover td{background:#1d2230}
 
 /* Badges & callouts */
 .badge{display:inline-block;padding:2px 8px;border-radius:6px;font:700 11px var(--mono);white-space:nowrap}
-.badge.green{background:rgba(61,214,140,.12);color:var(--green);border:1px solid rgba(61,214,140,.3)}
-.badge.blue{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
-.badge.amber{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
-.badge.red{background:rgba(240,96,96,.12);color:var(--red);border:1px solid rgba(240,96,96,.3)}
-.badge.purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.3)}
-.badge.cyan{background:rgba(57,198,220,.12);color:var(--cyan);border:1px solid rgba(57,198,220,.3)}
-.badge.gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+.badge.green{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);border:1px solid color-mix(in srgb,var(--green) 32%,transparent)}
+.badge.blue{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 32%,transparent)}
+.badge.amber{background:color-mix(in srgb,var(--amber) 12%,transparent);color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 32%,transparent)}
+.badge.red{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 32%,transparent)}
+.badge.purple{background:color-mix(in srgb,var(--purple) 12%,transparent);color:var(--purple);border:1px solid color-mix(in srgb,var(--purple) 32%,transparent)}
+.badge.cyan{background:color-mix(in srgb,var(--cyan) 12%,transparent);color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 32%,transparent)}
+.badge.gray{background:var(--bg3);color:var(--text3);border:1px solid var(--border2)}
 
-.quote-box{margin:16px 0;padding:15px 18px;border-inline-start:4px solid var(--blue);background:rgba(79,142,247,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
+.quote-box{margin:16px 0;padding:15px 18px;border-inline-start:4px solid var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--bg2));border-radius:0 8px 8px 0;color:var(--text2);font-size:13.5px;line-height:1.78}
 .quote-box strong{color:var(--text)}
-.quote-box.warn{border-inline-start-color:var(--amber);background:rgba(245,166,35,.06)}
-.quote-box.green{border-inline-start-color:var(--green);background:rgba(61,214,140,.06)}
+.quote-box.warn{border-inline-start-color:var(--amber);background:color-mix(in srgb,var(--amber) 7%,var(--bg2))}
+.quote-box.green{border-inline-start-color:var(--green);background:color-mix(in srgb,var(--green) 7%,var(--bg2))}
 
 /* Accordion (modern-web-guidance: accordion) */
 .accordion{display:flex;flex-direction:column;gap:10px}
 .accordion details{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;overflow:hidden}
 .accordion summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 18px;font-size:14px;font-weight:650;color:var(--text);cursor:pointer;user-select:none}
 .accordion summary::-webkit-details-marker{display:none}
-.accordion summary:hover{background:rgba(255,255,255,.03)}
+.accordion summary:hover{background:var(--bg-hover)}
 .accordion summary::before{content:'';inline-size:14px;block-size:14px;flex-shrink:0;background-color:var(--blue);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M3.2 5.2a.75.75 0 0 1 1.06 0L8 8.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L3.2 6.26a.75.75 0 0 1 0-1.06z'/%3E%3C/svg%3E") no-repeat center / contain;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M3.2 5.2a.75.75 0 0 1 1.06 0L8 8.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L3.2 6.26a.75.75 0 0 1 0-1.06z'/%3E%3C/svg%3E") no-repeat center / contain;rotate:-90deg}
 .accordion details[open] > summary::before{rotate:0deg}
 .accordion details[open] > summary{border-bottom:1px solid var(--border)}
 .accordion details::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout}
 .accordion details:not([open])::details-content{block-size:0}
-.acc-body{padding:16px 18px;font-size:13px;color:var(--text2);line-height:1.75}
+.acc-body{padding:16px 18px;font-size:13.5px;color:var(--text2);line-height:1.78}
 .acc-body ul{padding-inline-start:18px;margin-block:8px}
 .acc-body li{margin-block-end:6px}
 .acc-body strong{color:var(--text)}
@@ -167,7 +210,7 @@ tbody tr:hover th,tbody tr:hover td{background:#1d2230}
 .commit-card h3{font-size:13.5px;font-family:var(--mono);color:var(--cyan);margin-block-end:10px}
 .commit-item{padding:7px 0;border-bottom:1px dashed var(--border);font-size:12.5px;color:var(--text2)}
 .commit-item:last-child{border-bottom:none}
-.commit-item code{color:#9cc2ff;margin-inline-end:6px}
+.commit-item code{color:var(--blue-soft);margin-inline-end:6px}
 
 footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;color:var(--text3);font-size:12px}
 
@@ -197,6 +240,10 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
       <li><a href="#compare">极简对照</a></li>
       <li><a href="#verify">验收与回滚</a></li>
     </ul>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换浅色或深色主题">
+      <span class="mode-dark">🌙 深色</span>
+      <span class="mode-light">☀️ 浅色</span>
+    </button>
   </nav>
 </header>
 
@@ -282,80 +329,80 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
         </defs>
 
         <!-- Background zones -->
-        <rect x="12" y="14" width="656" height="332" rx="12" fill="#121620" stroke="rgba(255,255,255,0.08)"/>
-        <text x="26" y="36" fill="#687089" font-family="ui-monospace,monospace" font-size="11" font-weight="700">HOME LAN / GATEWAY（家庭内网与边界路由）</text>
+        <rect x="12" y="14" width="656" height="332" rx="12" fill="var(--svg-zone)" stroke="var(--border2)"/>
+        <text x="26" y="36" fill="var(--text3)" font-family="ui-monospace,monospace" font-size="11" font-weight="700">HOME LAN / GATEWAY（家庭内网与边界路由）</text>
 
-        <rect x="688" y="14" width="360" height="332" rx="12" fill="#121620" stroke="rgba(79,142,247,0.22)"/>
-        <text x="702" y="36" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="11" font-weight="700">EGRESS PATHS（三路出站决策）</text>
+        <rect x="688" y="14" width="360" height="332" rx="12" fill="var(--svg-zone)" stroke="color-mix(in srgb,var(--blue) 30%,transparent)"/>
+        <text x="702" y="36" fill="var(--blue-soft)" font-family="ui-monospace,monospace" font-size="11" font-weight="700">EGRESS PATHS（三路出站决策）</text>
 
         <!-- ONT -->
-        <rect x="28" y="128" width="144" height="92" rx="10" fill="#181c25" stroke="rgba(255,255,255,0.16)"/>
-        <text x="100" y="154" text-anchor="middle" fill="#e8eaf0" font-size="13" font-weight="700">运营商光猫</text>
-        <text x="100" y="174" text-anchor="middle" fill="#3dd68c" font-family="ui-monospace,monospace" font-size="11">桥接模式 Bridge</text>
-        <text x="100" y="193" text-anchor="middle" fill="#9aa0b4" font-size="11">中国移动 · 浙江杭州</text>
-        <text x="100" y="210" text-anchor="middle" fill="#687089" font-family="ui-monospace,monospace" font-size="10">MTU 1492</text>
+        <rect x="28" y="128" width="144" height="92" rx="10" fill="var(--svg-box)" stroke="var(--border2)"/>
+        <text x="100" y="154" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">运营商光猫</text>
+        <text x="100" y="174" text-anchor="middle" fill="var(--green)" font-family="ui-monospace,monospace" font-size="11">桥接模式 Bridge</text>
+        <text x="100" y="193" text-anchor="middle" fill="var(--text2)" font-size="11">中国移动 · 浙江杭州</text>
+        <text x="100" y="210" text-anchor="middle" fill="var(--text3)" font-family="ui-monospace,monospace" font-size="10">MTU 1492</text>
 
         <!-- Arrow ONT -> R5C -->
-        <line x1="172" y1="174" x2="218" y2="174" stroke="#4f8ef7" stroke-width="2" marker-end="url(#arr-b)"/>
-        <text x="195" y="165" text-anchor="middle" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="10">PPPoE</text>
+        <line x1="172" y1="174" x2="218" y2="174" stroke="var(--blue)" stroke-width="2" marker-end="url(#arr-b)"/>
+        <text x="195" y="165" text-anchor="middle" fill="var(--blue-soft)" font-family="ui-monospace,monospace" font-size="10">PPPoE</text>
 
         <!-- R5C -->
-        <rect x="220" y="92" width="196" height="164" rx="12" fill="#1a2130" stroke="#4f8ef7" stroke-width="1.6"/>
-        <text x="318" y="118" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="750">NanoPi R5C 主路由</text>
-        <text x="318" y="138" text-anchor="middle" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="11">ImmortalWrt + Nikki</text>
-        <line x1="236" y1="148" x2="400" y2="148" stroke="rgba(255,255,255,0.1)"/>
-        <text x="236" y="168" fill="#e8eaf0" font-family="ui-monospace,monospace" font-size="10.5">• LAN: 192.168.1.1 (纯 IPv4)</text>
-        <text x="236" y="186" fill="#86efac" font-family="ui-monospace,monospace" font-size="10.5">• RA / DHCPv6: disabled</text>
-        <text x="236" y="204" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">• WAN6: 移动公网 v6 连节点</text>
-        <text x="236" y="222" fill="#ffcf8b" font-family="ui-monospace,monospace" font-size="10.5">• TProxy :7892 / DNS :1053</text>
-        <text x="236" y="240" fill="#ddb6ff" font-family="ui-monospace,monospace" font-size="10.5">• Fake-IP: 198.19.0.0/16</text>
+        <rect x="220" y="92" width="196" height="164" rx="12" fill="var(--svg-r5c)" stroke="var(--blue)" stroke-width="1.6"/>
+        <text x="318" y="118" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="750">NanoPi R5C 主路由</text>
+        <text x="318" y="138" text-anchor="middle" fill="var(--blue-soft)" font-family="ui-monospace,monospace" font-size="11">ImmortalWrt + Nikki</text>
+        <line x1="236" y1="148" x2="400" y2="148" stroke="var(--border2)"/>
+        <text x="236" y="168" fill="var(--text)" font-family="ui-monospace,monospace" font-size="10.5">• LAN: 192.168.1.1 (纯 IPv4)</text>
+        <text x="236" y="186" fill="var(--green-soft)" font-family="ui-monospace,monospace" font-size="10.5">• RA / DHCPv6: disabled</text>
+        <text x="236" y="204" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">• WAN6: 移动公网 v6 连节点</text>
+        <text x="236" y="222" fill="var(--amber-soft)" font-family="ui-monospace,monospace" font-size="10.5">• TProxy :7892 / DNS :1053</text>
+        <text x="236" y="240" fill="var(--purple-soft)" font-family="ui-monospace,monospace" font-size="10.5">• Fake-IP: 198.19.0.0/16</text>
 
         <!-- Arrow R5C -> Switch -->
-        <line x1="416" y1="174" x2="454" y2="174" stroke="#3dd68c" stroke-width="2" marker-end="url(#arr-g)"/>
+        <line x1="416" y1="174" x2="454" y2="174" stroke="var(--green)" stroke-width="2" marker-end="url(#arr-g)"/>
 
         <!-- Switch -->
-        <rect x="456" y="132" width="194" height="84" rx="10" fill="#181c25" stroke="rgba(61,214,140,0.4)"/>
-        <text x="553" y="158" text-anchor="middle" fill="#e8eaf0" font-size="13" font-weight="700">水星 SE109 Pro 交换机</text>
-        <text x="553" y="178" text-anchor="middle" fill="#9aa0b4" font-size="11">二层有线汇聚交换</text>
-        <text x="553" y="198" text-anchor="middle" fill="#687089" font-family="ui-monospace,monospace" font-size="10">连接有线 AP 与固定设备</text>
+        <rect x="456" y="132" width="194" height="84" rx="10" fill="var(--svg-box)" stroke="color-mix(in srgb,var(--green) 45%,transparent)"/>
+        <text x="553" y="158" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">水星 SE109 Pro 交换机</text>
+        <text x="553" y="178" text-anchor="middle" fill="var(--text2)" font-size="11">二层有线汇聚交换</text>
+        <text x="553" y="198" text-anchor="middle" fill="var(--text3)" font-family="ui-monospace,monospace" font-size="10">连接有线 AP 与固定设备</text>
 
         <!-- Switch -> AP1 & AP2 -->
-        <path d="M553 132 L553 84 L553 84" stroke="#3dd68c" stroke-width="1.6" fill="none"/>
-        <path d="M553 216 L553 266" stroke="#3dd68c" stroke-width="1.6" fill="none"/>
+        <path d="M553 132 L553 84 L553 84" stroke="var(--green)" stroke-width="1.6" fill="none"/>
+        <path d="M553 216 L553 266" stroke="var(--green)" stroke-width="1.6" fill="none"/>
 
         <!-- AP1 -->
-        <rect x="456" y="48" width="194" height="58" rx="9" fill="#181c25" stroke="rgba(255,255,255,0.14)"/>
-        <text x="553" y="71" text-anchor="middle" fill="#e8eaf0" font-size="12.5" font-weight="700">小米 BE6500 Pro</text>
-        <text x="553" y="91" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="10.5">Mesh 有线 AP · 仅二层透传</text>
+        <rect x="456" y="48" width="194" height="58" rx="9" fill="var(--svg-box)" stroke="var(--border2)"/>
+        <text x="553" y="71" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700">小米 BE6500 Pro</text>
+        <text x="553" y="91" text-anchor="middle" fill="var(--green-soft)" font-family="ui-monospace,monospace" font-size="10.5">Mesh 有线 AP · 仅二层透传</text>
 
         <!-- AP2 -->
-        <rect x="456" y="256" width="194" height="72" rx="9" fill="#181c25" stroke="rgba(255,255,255,0.14)"/>
-        <text x="553" y="279" text-anchor="middle" fill="#e8eaf0" font-size="12.5" font-weight="700">小米 BE3600 (AP)</text>
-        <text x="553" y="298" text-anchor="middle" fill="#9aa0b4" font-size="11">有线回程副 AP</text>
-        <text x="553" y="316" text-anchor="middle" fill="#ffcf8b" font-family="ui-monospace,monospace" font-size="10">终端：Mac / iOS / Android</text>
+        <rect x="456" y="256" width="194" height="72" rx="9" fill="var(--svg-box)" stroke="var(--border2)"/>
+        <text x="553" y="279" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700">小米 BE3600 (AP)</text>
+        <text x="553" y="298" text-anchor="middle" fill="var(--text2)" font-size="11">有线回程副 AP</text>
+        <text x="553" y="316" text-anchor="middle" fill="var(--amber-soft)" font-family="ui-monospace,monospace" font-size="10">终端：Mac / iOS / Android</text>
 
         <!-- Egress lines from R5C (routed above/below to right pane) -->
-        <path d="M318 92 L318 52 L668 52 L668 88 L706 88" stroke="#3dd68c" stroke-width="1.8" fill="none" marker-end="url(#arr-g)"/>
-        <path d="M416 112 L668 112 L668 184 L706 184" stroke="#4f8ef7" stroke-width="1.8" fill="none" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
-        <path d="M318 256 L318 308 L668 308 L668 282 L706 282" stroke="#c084fc" stroke-width="1.8" fill="none" marker-end="url(#arr-p)"/>
+        <path d="M318 92 L318 52 L668 52 L668 88 L706 88" stroke="var(--green)" stroke-width="1.8" fill="none" marker-end="url(#arr-g)"/>
+        <path d="M416 112 L668 112 L668 184 L706 184" stroke="var(--blue)" stroke-width="1.8" fill="none" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
+        <path d="M318 256 L318 308 L668 308 L668 282 L706 282" stroke="var(--purple)" stroke-width="1.8" fill="none" marker-end="url(#arr-p)"/>
 
         <!-- Egress 1: Direct -->
-        <rect x="708" y="50" width="322" height="78" rx="10" fill="#16221d" stroke="rgba(61,214,140,0.45)"/>
-        <text x="724" y="74" fill="#86efac" font-size="13" font-weight="700">① 国内直连（DIRECT）</text>
-        <text x="724" y="94" fill="#e8eaf0" font-size="11.5">微信 / Apple 服务 / FaceTime UDP / 3.1 大陆裸 IP</text>
-        <text x="724" y="114" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">阿里 / DNSPod DoH · 杭州移动出口 · 69~107ms</text>
+        <rect x="708" y="50" width="322" height="78" rx="10" fill="var(--svg-direct)" stroke="color-mix(in srgb,var(--green) 45%,transparent)"/>
+        <text x="724" y="74" fill="var(--green-soft)" font-size="13" font-weight="700">① 国内直连（DIRECT）</text>
+        <text x="724" y="94" fill="var(--text)" font-size="11.5">微信 / Apple 服务 / FaceTime UDP / 3.1 大陆裸 IP</text>
+        <text x="724" y="114" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">阿里 / DNSPod DoH · 杭州移动出口 · 69~107ms</text>
 
         <!-- Egress 2: HK/SG/JP -->
-        <rect x="708" y="144" width="322" height="82" rx="10" fill="#161e2e" stroke="rgba(79,142,247,0.45)"/>
-        <text x="724" y="168" fill="#9cc2ff" font-size="13" font-weight="700">② 日常海外（🚀 港新日高可用）</text>
-        <text x="724" y="188" fill="#e8eaf0" font-size="11.5">移动快乐 CMI → v6vps → CMIN2 → 机场新日备用</text>
-        <text x="724" y="208" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">默认承载 🧭 DNS出口 / 📡 STUN出口 / 规则集拉取</text>
+        <rect x="708" y="144" width="322" height="82" rx="10" fill="var(--svg-proxy)" stroke="color-mix(in srgb,var(--blue) 45%,transparent)"/>
+        <text x="724" y="168" fill="var(--blue-soft)" font-size="13" font-weight="700">② 日常海外（🚀 港新日高可用）</text>
+        <text x="724" y="188" fill="var(--text)" font-size="11.5">移动快乐 CMI → v6vps → CMIN2 → 机场新日备用</text>
+        <text x="724" y="208" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">默认承载 🧭 DNS出口 / 📡 STUN出口 / 规则集拉取</text>
 
         <!-- Egress 3: AI LA -->
-        <rect x="708" y="242" width="322" height="84" rx="10" fill="#21182c" stroke="rgba(192,132,252,0.5)"/>
-        <text x="724" y="266" fill="#ddb6ff" font-size="13" font-weight="700">③ AI 专用（Claude / OpenAI / Antigravity）</text>
-        <text x="724" y="286" fill="#e8eaf0" font-size="11.5">🚕 洛杉矶直连 / 🛟 晚高峰港转美（同出口 IP）</text>
-        <text x="724" y="306" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">固定 IPv4 217.216.188.217 · 另备 🏡 美西家宽注册</text>
+        <rect x="708" y="242" width="322" height="84" rx="10" fill="var(--svg-ai)" stroke="color-mix(in srgb,var(--purple) 45%,transparent)"/>
+        <text x="724" y="266" fill="var(--purple-soft)" font-size="13" font-weight="700">③ AI 专用（Claude / OpenAI / Antigravity）</text>
+        <text x="724" y="286" fill="var(--text)" font-size="11.5">🚕 洛杉矶直连 / 🛟 晚高峰港转美（同出口 IP）</text>
+        <text x="724" y="306" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">固定 IPv4 217.216.188.217 · 另备 🏡 美西家宽注册</text>
       </svg>
     </div>
 
@@ -365,41 +412,41 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
         <span class="badge blue">Fake-IP 198.19.0.0/16</span>
       </div>
       <svg viewBox="0 0 1060 200" role="img" aria-label="R5C 内部数据流图：终端发出的 53 端口 DNS 被 nftables 劫持到 Mihomo 1053 返回 Fake-IP 或真实 IP，TCP/UDP 全端口经 TProxy 7892 进入规则漏斗，境外域名原样送至远端 VPS 解析出站">
-        <rect x="16" y="60" width="142" height="80" rx="10" fill="#181c25" stroke="rgba(255,255,255,0.16)"/>
-        <text x="87" y="92" text-anchor="middle" fill="#e8eaf0" font-size="13" font-weight="700">家庭终端设备</text>
-        <text x="87" y="114" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">DNS: 192.168.1.1</text>
+        <rect x="16" y="60" width="142" height="80" rx="10" fill="var(--svg-box)" stroke="var(--border2)"/>
+        <text x="87" y="92" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">家庭终端设备</text>
+        <text x="87" y="114" text-anchor="middle" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">DNS: 192.168.1.1</text>
 
-        <line x1="158" y1="84" x2="212" y2="54" stroke="#f5a623" stroke-width="1.8" marker-end="url(#arr-a)"/>
-        <line x1="158" y1="116" x2="212" y2="146" stroke="#4f8ef7" stroke-width="1.8" marker-end="url(#arr-b)"/>
+        <line x1="158" y1="84" x2="212" y2="54" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#arr-a)"/>
+        <line x1="158" y1="116" x2="212" y2="146" stroke="var(--blue)" stroke-width="1.8" marker-end="url(#arr-b)"/>
 
         <!-- DNS path -->
-        <rect x="214" y="20" width="236" height="66" rx="10" fill="#231d14" stroke="rgba(245,166,35,0.45)"/>
-        <text x="332" y="44" text-anchor="middle" fill="#ffcf8b" font-size="12.5" font-weight="700">lan_dns_hijack → :1053</text>
-        <text x="332" y="64" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">劫持任意目标 UDP/TCP 53</text>
+        <rect x="214" y="20" width="236" height="66" rx="10" fill="var(--svg-dns)" stroke="color-mix(in srgb,var(--amber) 45%,transparent)"/>
+        <text x="332" y="44" text-anchor="middle" fill="var(--amber-soft)" font-size="12.5" font-weight="700">lan_dns_hijack → :1053</text>
+        <text x="332" y="64" text-anchor="middle" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">劫持任意目标 UDP/TCP 53</text>
 
-        <line x1="450" y1="53" x2="508" y2="53" stroke="#f5a623" stroke-width="1.8" marker-end="url(#arr-a)"/>
+        <line x1="450" y1="53" x2="508" y2="53" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#arr-a)"/>
 
-        <rect x="510" y="20" width="268" height="66" rx="10" fill="#181c25" stroke="rgba(245,166,35,0.35)"/>
-        <text x="644" y="44" text-anchor="middle" fill="#e8eaf0" font-size="12" font-weight="700">Fake-IP 引擎（A 秒回 · AAAA/HTTPS 空）</text>
-        <text x="644" y="65" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10">filter 域名/TXT 才查上游（阿里直连或 🧭 DNS出口）</text>
+        <rect x="510" y="20" width="268" height="66" rx="10" fill="var(--svg-box)" stroke="color-mix(in srgb,var(--amber) 35%,transparent)"/>
+        <text x="644" y="44" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Fake-IP 引擎（A 秒回 · AAAA/HTTPS 空）</text>
+        <text x="644" y="65" text-anchor="middle" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10">filter 域名/TXT 才查上游（阿里直连或 🧭 DNS出口）</text>
 
         <!-- TProxy path -->
-        <rect x="214" y="114" width="236" height="66" rx="10" fill="#161f2e" stroke="rgba(79,142,247,0.45)"/>
-        <text x="332" y="138" text-anchor="middle" fill="#9cc2ff" font-size="12.5" font-weight="700">TProxy → :7892（全端口）</text>
-        <text x="332" y="158" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">Fake-IP 还原域名 · Sniffer 辅助</text>
+        <rect x="214" y="114" width="236" height="66" rx="10" fill="var(--svg-proxy)" stroke="color-mix(in srgb,var(--blue) 45%,transparent)"/>
+        <text x="332" y="138" text-anchor="middle" fill="var(--blue-soft)" font-size="12.5" font-weight="700">TProxy → :7892（全端口）</text>
+        <text x="332" y="158" text-anchor="middle" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">Fake-IP 还原域名 · Sniffer 辅助</text>
 
-        <line x1="450" y1="147" x2="508" y2="147" stroke="#4f8ef7" stroke-width="1.8" marker-end="url(#arr-b)"/>
+        <line x1="450" y1="147" x2="508" y2="147" stroke="var(--blue)" stroke-width="1.8" marker-end="url(#arr-b)"/>
 
-        <rect x="510" y="114" width="268" height="66" rx="10" fill="#181c25" stroke="rgba(79,142,247,0.35)"/>
-        <text x="644" y="138" text-anchor="middle" fill="#e8eaf0" font-size="12" font-weight="700">7 层分流漏斗（Rules）</text>
-        <text x="644" y="159" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10">1.1 DNS → 2 广告/腾讯 → 3 Apple → 3.1 CN IP → 5 AI</text>
+        <rect x="510" y="114" width="268" height="66" rx="10" fill="var(--svg-box)" stroke="color-mix(in srgb,var(--blue) 35%,transparent)"/>
+        <text x="644" y="138" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">7 层分流漏斗（Rules）</text>
+        <text x="644" y="159" text-anchor="middle" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10">1.1 DNS → 2 广告/腾讯 → 3 Apple → 3.1 CN IP → 5 AI</text>
 
-        <line x1="778" y1="147" x2="834" y2="147" stroke="#3dd68c" stroke-width="1.8" marker-end="url(#arr-g)"/>
+        <line x1="778" y1="147" x2="834" y2="147" stroke="var(--green)" stroke-width="1.8" marker-end="url(#arr-g)"/>
 
-        <rect x="836" y="102" width="208" height="86" rx="10" fill="#16221d" stroke="rgba(61,214,140,0.45)"/>
-        <text x="940" y="128" text-anchor="middle" fill="#86efac" font-size="12.5" font-weight="700">出站执行</text>
-        <text x="940" y="149" text-anchor="middle" fill="#e8eaf0" font-size="11">直连：R5C 本地直出</text>
-        <text x="940" y="170" text-anchor="middle" fill="#ddb6ff" font-size="11">代理：域名送 VPS 远端解析</text>
+        <rect x="836" y="102" width="208" height="86" rx="10" fill="var(--svg-direct)" stroke="color-mix(in srgb,var(--green) 45%,transparent)"/>
+        <text x="940" y="128" text-anchor="middle" fill="var(--green-soft)" font-size="12.5" font-weight="700">出站执行</text>
+        <text x="940" y="149" text-anchor="middle" fill="var(--text)" font-size="11">直连：R5C 本地直出</text>
+        <text x="940" y="170" text-anchor="middle" fill="var(--purple-soft)" font-size="11">代理：域名送 VPS 远端解析</text>
       </svg>
     </div>
 
@@ -605,31 +652,31 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
         <span class="badge purple">Ingress v4/v6 · Egress IPv4</span>
       </div>
       <svg viewBox="0 0 1060 170" role="img" aria-label="VPS 双栈入站固定 IPv4 出站示意图：R5C 与终端通过 IPv6 或 IPv4 连入 sing-box 监听的 60001/60002/60003/60006 端口，服务端按 prefer_ipv4 或 ipv4_only 解析域名后统一由 IPv4 217.216.188.217 访问 OpenAI 与 Claude">
-        <rect x="16" y="34" width="236" height="102" rx="10" fill="#181c25" stroke="rgba(79,142,247,0.45)"/>
-        <text x="134" y="62" text-anchor="middle" fill="#9cc2ff" font-size="13" font-weight="700">R5C / 终端客户端接入</text>
-        <text x="134" y="84" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="11">优先：IPv6 CMIN2 直连</text>
-        <text x="134" y="104" text-anchor="middle" fill="#e8eaf0" font-family="ui-monospace,monospace" font-size="11">备用：IPv4 直连 / 港转美</text>
-        <text x="134" y="124" text-anchor="middle" fill="#687089" font-size="10.5">只决定客户端到 VPS 的传输段</text>
+        <rect x="16" y="34" width="236" height="102" rx="10" fill="var(--svg-box)" stroke="color-mix(in srgb,var(--blue) 45%,transparent)"/>
+        <text x="134" y="62" text-anchor="middle" fill="var(--blue-soft)" font-size="13" font-weight="700">R5C / 终端客户端接入</text>
+        <text x="134" y="84" text-anchor="middle" fill="var(--green-soft)" font-family="ui-monospace,monospace" font-size="11">优先：IPv6 CMIN2 直连</text>
+        <text x="134" y="104" text-anchor="middle" fill="var(--text)" font-family="ui-monospace,monospace" font-size="11">备用：IPv4 直连 / 港转美</text>
+        <text x="134" y="124" text-anchor="middle" fill="var(--text3)" font-size="10.5">只决定客户端到 VPS 的传输段</text>
 
-        <line x1="252" y1="85" x2="322" y2="85" stroke="#4f8ef7" stroke-width="2" marker-end="url(#arr-b)"/>
-        <text x="287" y="74" text-anchor="middle" fill="#9cc2ff" font-family="ui-monospace,monospace" font-size="10">v4 / v6</text>
+        <line x1="252" y1="85" x2="322" y2="85" stroke="var(--blue)" stroke-width="2" marker-end="url(#arr-b)"/>
+        <text x="287" y="74" text-anchor="middle" fill="var(--blue-soft)" font-family="ui-monospace,monospace" font-size="10">v4 / v6</text>
 
-        <rect x="324" y="18" width="388" height="134" rx="12" fill="#1a2130" stroke="#c084fc" stroke-width="1.5"/>
-        <text x="518" y="44" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="750">VPS · sing-box（sb6.sh 一键部署）</text>
-        <text x="518" y="65" text-anchor="middle" fill="#ddb6ff" font-family="ui-monospace,monospace" font-size="11">Inbounds listen: "::"（双栈四协议）</text>
-        <text x="518" y="85" text-anchor="middle" fill="#9aa0b4" font-family="ui-monospace,monospace" font-size="10.5">60001 Reality · 60002 Hy2 · 60003 TUIC · 60006 AnyTLS</text>
-        <line x1="344" y1="97" x2="692" y2="97" stroke="rgba(255,255,255,0.1)"/>
-        <text x="518" y="117" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="11">DNS &amp; default_domain_resolver: prefer_ipv4 / ipv4_only</text>
-        <text x="518" y="137" text-anchor="middle" fill="#ffcf8b" font-family="ui-monospace,monospace" font-size="10.5">内核调优：BBR + FQ · tcp_mtu_probing=1 · UDP 缓冲扩容</text>
+        <rect x="324" y="18" width="388" height="134" rx="12" fill="var(--svg-r5c)" stroke="var(--purple)" stroke-width="1.5"/>
+        <text x="518" y="44" text-anchor="middle" fill="var(--text)" font-size="13.5" font-weight="750">VPS · sing-box（sb6.sh 一键部署）</text>
+        <text x="518" y="65" text-anchor="middle" fill="var(--purple-soft)" font-family="ui-monospace,monospace" font-size="11">Inbounds listen: "::"（双栈四协议）</text>
+        <text x="518" y="85" text-anchor="middle" fill="var(--text2)" font-family="ui-monospace,monospace" font-size="10.5">60001 Reality · 60002 Hy2 · 60003 TUIC · 60006 AnyTLS</text>
+        <line x1="344" y1="97" x2="692" y2="97" stroke="var(--border2)"/>
+        <text x="518" y="117" text-anchor="middle" fill="var(--green-soft)" font-family="ui-monospace,monospace" font-size="11">DNS &amp; default_domain_resolver: prefer_ipv4 / ipv4_only</text>
+        <text x="518" y="137" text-anchor="middle" fill="var(--amber-soft)" font-family="ui-monospace,monospace" font-size="10.5">内核调优：BBR + FQ · tcp_mtu_probing=1 · UDP 缓冲扩容</text>
 
-        <line x1="712" y1="85" x2="782" y2="85" stroke="#3dd68c" stroke-width="2" marker-end="url(#arr-g)"/>
-        <text x="747" y="74" text-anchor="middle" fill="#86efac" font-family="ui-monospace,monospace" font-size="10">固定 IPv4</text>
+        <line x1="712" y1="85" x2="782" y2="85" stroke="var(--green)" stroke-width="2" marker-end="url(#arr-g)"/>
+        <text x="747" y="74" text-anchor="middle" fill="var(--green-soft)" font-family="ui-monospace,monospace" font-size="10">固定 IPv4</text>
 
-        <rect x="784" y="34" width="260" height="102" rx="10" fill="#16221d" stroke="rgba(61,214,140,0.45)"/>
-        <text x="914" y="62" text-anchor="middle" fill="#86efac" font-size="13" font-weight="700">目标网站（Claude / OpenAI）</text>
-        <text x="914" y="86" text-anchor="middle" fill="#e8eaf0" font-family="ui-monospace,monospace" font-size="11.5">仅见 IPv4: 217.216.188.217</text>
-        <text x="914" y="108" text-anchor="middle" fill="#9aa0b4" font-size="11">规避 OpenAI IPv6 段封禁</text>
-        <text x="914" y="126" text-anchor="middle" fill="#9aa0b4" font-size="11">杜绝 v4/v6 出口跳变触发风控</text>
+        <rect x="784" y="34" width="260" height="102" rx="10" fill="var(--svg-direct)" stroke="color-mix(in srgb,var(--green) 45%,transparent)"/>
+        <text x="914" y="62" text-anchor="middle" fill="var(--green-soft)" font-size="13" font-weight="700">目标网站（Claude / OpenAI）</text>
+        <text x="914" y="86" text-anchor="middle" fill="var(--text)" font-family="ui-monospace,monospace" font-size="11.5">仅见 IPv4: 217.216.188.217</text>
+        <text x="914" y="108" text-anchor="middle" fill="var(--text2)" font-size="11">规避 OpenAI IPv6 段封禁</text>
+        <text x="914" y="126" text-anchor="middle" fill="var(--text2)" font-size="11">杜绝 v4/v6 出口跳变触发风控</text>
       </svg>
     </div>
 
@@ -759,6 +806,24 @@ sudo sh sb6.sh --outbound-strategy prefer_ipv4</code></pre>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="card-grid">
+      <div class="panel-card">
+        <h3>微信动态裸 IP 是怎么来的？ <span class="badge cyan">Mars 私有调度</span></h3>
+        <ul>
+          <li><strong>入口阶段（<code>fake-ip-filter</code>）</strong>：<code>short.weixin.qq.com</code>、<code>dns.weixin.qq.com.cn</code> 等域名在黑名单中返回真实入口 IP，建连时 IP 头已不含域名。</li>
+          <li><strong>传图 / 语音阶段（零 DNS 查询）</strong>：微信 Mars 引擎通过加密长连接直接向后台拉取运营商边缘机房 IP 列表（如上海移动 <code>117.185.129.61</code>），随后直接打 <strong>UDP 443（私有 QUIC）</strong> 或 <strong>TCP 443（<code>mmtls</code> 二进制协议）</strong>。</li>
+        </ul>
+      </div>
+      <div class="panel-card">
+        <h3><code>sniffer</code> 为什么必须保持 <code>parse-pure-ip: false</code>？ <span class="badge green">黄金组合</span></h3>
+        <ul>
+          <li><strong><code>parse-pure-ip: false</code></strong>：遇到微信纯 IP 流量直接放行不拆包；即便强行嗅探，<code>mmtls</code> 与微信私有 QUIC 也不带标准明文 SNI，强拆只会引入首包等待超时与断流。</li>
+          <li><strong><code>override-destination: false</code></strong>：即使对标准 TLS 嗅探到域名也仅用于规则匹配，绝不篡改目标 IP，避免 CDN 节点错配。</li>
+          <li><strong>闭环协作</strong>：<code>sniffer</code> 不硬拆 → 端侧靠 <code>tencent+</code> 微信进程规则直连、路由侧靠 3.1 节 <code>GEOIP,CN,DIRECT,no-resolve</code> 毫秒直连。</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -934,5 +999,19 @@ chown oralcure-sub:oralcure-sub /var/lib/oralcure-subscription/{standard,templat
     NanoPi R5C Gateway Lab · 家庭网络实体拓扑与 Mihomo 分流改造报告 · 2026-12-20
   </footer>
 </main>
+<script>
+const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+const toggleBtn = document.querySelector('#theme-toggle');
+if (schemeMeta && toggleBtn) {
+  toggleBtn.addEventListener('click', () => {
+    const next = schemeMeta.content === 'dark' ? 'light' : 'dark';
+    schemeMeta.content = next;
+    try { localStorage.setItem('color-scheme', next); } catch {}
+  });
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme') schemeMeta.content = e.newValue ?? 'light';
+  });
+}
+</script>
 </body>
 </html>
