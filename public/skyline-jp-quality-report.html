@@ -146,7 +146,7 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
 
 <div class="wrap">
   <header class="hero" id="overview">
-    <div class="eyebrow">VPS QUALITY BENCHMARK · 2026-12-20 CST</div>
+    <div class="eyebrow">VPS QUALITY BENCHMARK · 2026-12-21 CST</div>
     <h1>Skyline 日本 VPS 综合质量体检报告</h1>
     <p>
       对 <code>skyline-jp</code>（Skyline Connect 日本精简 VPS I 型 · 东京 · <code>AS216211 Cyberverse LLC</code> · KVM 1C / 929MB / 8G · Debian 13）执行
@@ -156,7 +156,7 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
     <div class="meta-bar">
       <strong>实例指纹：</strong>IPv4 <code>212.135.215.175</code> · IPv6 <code>2a13:edc0:25:a9::a</code> · 主机 <code>vps-15455-456271.skylineconnect.io</code> · AMD EPYC 7R13（1C）· 929 MB RAM · 8 GB 盘 · 10000 Mbps 口 / 2048 GB 月流量<br>
       <strong>订单信息：</strong>订单号 <code>B1797692711118</code> · 首购 · 月付 VPS · <code>$3.50/月</code> · 支付宝已支付 <code>2026-12-19 23:05:11</code> · 开始 <code>2026-12-19</code> · 到期 <code>2027-01-18</code><br>
-      <strong>测试时间与口径：</strong>2026-12-19 23:56 – 2026-12-20 02:37 CST，三项脚本串行执行；调优后 <code>bbr</code> + <code>fq</code>，IPv4 优先（<code>/etc/gai.conf</code>）。
+      <strong>测试时间与口径：</strong>2026-12-19 23:56 – 2026-12-21 22:24 CST（12-21 补测双栈 IPQuality 与 IPv6 NetQuality）；调优后 <code>bbr</code> + <code>fq</code>（<code>rmem/wmem max 16 MiB</code>），IPv4 优先（<code>/etc/gai.conf</code>）。
       <div class="legend">
         <span class="chip green">移动 CMI 优化 · 去程 CMI 东京</span>
         <span class="chip blue">回程 CMNET（上海移动）</span>
@@ -166,7 +166,7 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
     </div>
 
     <div class="report-links">
-      <a class="report-btn" href="https://Report.Check.Place/ip/1X8DUL115.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP</span>IPQuality 原报告 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/ip/3U8BH5OMT.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP</span>IPQuality 原报告 ↗</a>
       <a class="report-btn" href="https://Report.Check.Place/net/3C8XIEM4S.svg" target="_blank" rel="noopener"><span class="tag-mini blue">NET v4</span>NetQuality 原报告 ↗</a>
       <a class="report-btn" href="https://Report.Check.Place/hardware/3FXJN3DG2.svg" target="_blank" rel="noopener"><span class="tag-mini purple">HW</span>HardwareQuality 原报告 ↗</a>
       <a class="report-btn" href="https://browser.geekbench.com/v5/cpu/24924852" target="_blank" rel="noopener"><span class="tag-mini purple">GB5</span>Geekbench 5 详情 ↗</a>
@@ -200,7 +200,7 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
   <section id="ip">
     <div class="section-head">
       <h2>一、IPQuality 体检（IP 质量与流媒体 / AI 解锁）</h2>
-      <span class="section-kicker">xykt/IPQuality · v2026-12-12 · <a href="https://Report.Check.Place/ip/1X8DUL115.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
+      <span class="section-kicker">xykt/IPQuality · v2026-12-12 · 2026-12-21 复测 · <a href="https://Report.Check.Place/ip/3U8BH5OMT.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
     </div>
 
     <div class="card-grid">
@@ -208,37 +208,40 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
         <h3>IPv4 · <code>212.135.215.175</code> <span class="badge amber">广播 IP</span></h3>
         <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS216211 · Cyberverse LLC</span></div>
         <div class="metric-row"><span class="metric-name">使用地 / 注册地</span><span class="metric-val">[JP] 日本 · [GB] 英国（MaxMind 坐标偏伦敦）</span></div>
-        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">机房（IPinfo/ipregistry/ipapi/IP2L 全部）</span></div>
+        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">机房（IPinfo/ipregistry/ipapi/IP2L/AbuseIPDB 全部）</span></div>
         <div class="metric-row"><span class="metric-name">风险评分</span><span class="metric-val">IP2Location 99 高 / Scamalytics 0 / ipapi 0.00% / AbuseIPDB 0</span></div>
         <div class="metric-row"><span class="metric-name">风险因子</span><span class="metric-val">IP2L/ipregistry/IPWHOIS 标 VPN/代理 · 服务器 是</span></div>
-        <div class="metric-row"><span class="metric-name">黑名单库（423 有效）</span><span class="metric-val good">正常 413 · 已标记 10 · 黑名单 0</span></div>
+        <div class="metric-row"><span class="metric-name">黑名单库（423 有效）</span><span class="metric-val good">正常 402 · 已标记 21 · 黑名单 0</span></div>
         <div class="metric-row"><span class="metric-name">25 端口出站</span><span class="metric-val muted">占用（本地 25 端口在监听）</span></div>
       </div>
 
       <div class="panel-card">
-        <h3>IPv6 · <code>2a13:edc0:25:a9::a</code> <span class="badge amber">同段广播</span></h3>
-        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS216211 · Cyberverse LLC（IPv6 路径显示 AS218737 SP Networking）</span></div>
-        <div class="metric-row"><span class="metric-name">使用地</span><span class="metric-val">[JP] 日本 · 东京 · Asia/Tokyo</span></div>
-        <div class="metric-row"><span class="metric-name">Prefix</span><span class="metric-val">212.135.208.0/21（GTT 分配 AS3257 → AS216211）</span></div>
-        <div class="metric-row"><span class="metric-name">IPv6 解锁</span><span class="metric-val">报告以 IPv4 为主；IPv6 亦可解 YouTube / Netflix / Disney+ / ChatGPT（JP 原生）</span></div>
-        <div class="metric-row"><span class="metric-name">回程表现</span><span class="metric-val">移动 IPv6 经 CMI 东京直入 AS218737</span></div>
+        <h3>IPv6 · <code>2a13:edc0:25:a9::a</code> <span class="badge green">广播 IP · 低风险</span></h3>
+        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS218737 · SP NETWORKING, LLC（RIPE /48）</span></div>
+        <div class="metric-row"><span class="metric-name">使用地 / 注册地</span><span class="metric-val">[JP] 东京 · [SG] 新加坡 · Asia/Tokyo</span></div>
+        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">机房（IPinfo / ipregistry）</span></div>
+        <div class="metric-row"><span class="metric-name">风险因子</span><span class="metric-val good">IPinfo / ipregistry / IPWHOIS 全标 JP · 代理/Tor/滥用 否</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 解锁</span><span class="metric-val good">Disney+ / Netflix / YouTube / ChatGPT / Gemini / Claude 均 [JP] 原生</span></div>
+        <div class="metric-row"><span class="metric-name">三网回程</span><span class="metric-val">全三网走 HE (AS6939) → 163 / 4837 / CMI（浙电信 149ms / 移动 164ms / 联通 186ms）</span></div>
       </div>
     </div>
 
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-unlock">
       <table>
-        <caption id="cap-unlock">流媒体与 AI 服务解锁对照（IPv4 · 原生 JP）</caption>
+        <caption id="cap-unlock">流媒体与 AI 服务解锁对照（IPv4 vs IPv6 · 2026-12-21 实测）</caption>
         <thead>
-          <tr><th>服务商</th><th>状态</th><th>地区 / 方式</th></tr>
+          <tr><th>服务商</th><th>IPv4 状态</th><th>IPv4 地区 / 方式</th><th>IPv6 状态</th><th>IPv6 地区 / 方式</th></tr>
         </thead>
         <tbody>
-          <tr><th>TikTok</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>Disney+</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>Netflix</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>YouTube</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>Amazon Prime Video</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>Reddit</th><td><span class="badge amber">受约束</span></td><td>[JP] 原生</td></tr>
-          <tr><th>ChatGPT</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Gemini</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Claude</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>ChatGPT</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>YouTube</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Netflix</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Disney+</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>TikTok</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge red">失败</span></td><td class="muted">—</td></tr>
+          <tr><th>Amazon Prime Video</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge red">屏蔽</span></td><td class="muted">—</td></tr>
+          <tr><th>Reddit</th><td><span class="badge amber">受约束</span></td><td>[JP] 原生</td><td><span class="badge amber">受约束</span></td><td>[JP] 原生</td></tr>
         </tbody>
       </table>
     </div>
@@ -263,36 +266,36 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
         <div class="metric-row"><span class="metric-name">地区 / 地址</span><span class="metric-val">[JP] Japan · Lewes, US（GTT 分配）</span></div>
         <div class="metric-row"><span class="metric-name">NAT 类型</span><span class="metric-val">开放网络无 NAT</span></div>
         <div class="metric-row"><span class="metric-name">拥塞控制 / 队列</span><span class="metric-val">bbr · fq（eth0 root qdisc）</span></div>
-        <div class="metric-row"><span class="metric-name">TCP 缓冲</span><span class="metric-val">rmem 4096 87380 48711680 · wmem 4096 65536 48711680</span></div>
+        <div class="metric-row"><span class="metric-name">TCP 缓冲</span><span class="metric-val">rmem 4096 131072 16777216 · wmem 4096 65536 16777216（16 MiB 统一基线）</span></div>
       </div>
 
       <div class="panel-card">
-        <h3>本厂实测摘要</h3>
-        <div class="metric-row"><span class="metric-name">三网 TCP 大包延迟</span><span class="metric-val">电信 ~160–200ms / 联通 ~170–230ms / 移动 ~150–200ms（各省）</span></div>
-        <div class="metric-row"><span class="metric-name">回程路由</span><span class="metric-val">NextTrace API 对三网 NoData（中间跳 ICMP 被过滤）</span></div>
-        <div class="metric-row"><span class="metric-name">自测回程（nexttrace 手工）</span><span class="metric-val">上海移动 221.183.89.x → 杭州移动，~151ms</span></div>
-        <div class="metric-row"><span class="metric-name">国内测速（NetQuality）</span><span class="metric-val bad">ERROR（外部 speedtest 节点不可用）</span></div>
+        <h3>双栈三网与回程摘要</h3>
+        <div class="metric-row"><span class="metric-name">IPv4 三网延迟</span><span class="metric-val">电信 ~154–200ms / 联通 ~188–230ms / 移动 ~149–200ms</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 三网回程</span><span class="metric-val">全三网 HE (AS6939) → 163 / 4837 / CMI（浙电信 149ms / 移动 164ms / 联通 186ms）</span></div>
+        <div class="metric-row"><span class="metric-name">IPv4 自测回程</span><span class="metric-val">上海移动 221.183.89.x → 杭州移动，~151ms</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 接入信息</span><span class="metric-val">AS218737 · 2 IX / 2 Upstream / 1 Peer</span></div>
         <div class="metric-row"><span class="metric-name">本地 Speedtest 东京</span><span class="metric-val good">下行 695 Mbps · 上行 438 Mbps · ping 1.25ms</span></div>
       </div>
     </div>
 
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-intl">
       <table>
-        <caption id="cap-intl">国际互联实测（NetQuality · 发送 / 接收 Mbps · 延迟 ms）</caption>
+        <caption id="cap-intl">国际互联双栈实测（NetQuality v4 vs v6 · 单位 ms / Mbps）</caption>
         <thead>
-          <tr><th>目的地</th><th>延迟</th><th>发送 Mbps</th><th>接收 Mbps</th><th>重传</th></tr>
+          <tr><th>目的地</th><th>IPv4 延迟</th><th>IPv4 发 / 收 (Mbps)</th><th>IPv6 延迟</th><th>IPv6 发 / 收 (Mbps)</th></tr>
         </thead>
         <tbody>
-          <tr><th>东京</th><td class="num good">9 ms</td><td class="num">4924</td><td class="num good">3372</td><td class="num">9k / 2k</td></tr>
-          <tr><th>香港</th><td class="num">47 ms</td><td class="num">2260</td><td class="num good">1672</td><td class="num">4k / 5k</td></tr>
-          <tr><th>新加坡</th><td class="num">85 ms</td><td class="num">807</td><td class="num bad">0</td><td class="num">18k / 25</td></tr>
-          <tr><th>悉尼</th><td class="num">101 ms</td><td class="num">128</td><td class="num">531</td><td class="num">9k / 0</td></tr>
-          <tr><th>洛杉矶</th><td class="num">182 ms</td><td class="num">372</td><td class="num">726</td><td class="num">12k / 279</td></tr>
-          <tr><th>纽约</th><td class="num">151 ms</td><td class="num bad">ERROR</td><td class="num">156</td><td class="num">— / 0</td></tr>
-          <tr><th>法兰克福</th><td class="num">244 ms</td><td class="num">65</td><td class="num">84</td><td class="num">23 / 274</td></tr>
-          <tr><th>伦敦</th><td class="num">265 ms</td><td class="num">90</td><td class="num">430</td><td class="num">6k / 0</td></tr>
-          <tr><th>阿姆斯特丹</th><td class="num">234 ms</td><td class="num">394</td><td class="num">599</td><td class="num">1k / 0</td></tr>
-          <tr><th>圣保罗</th><td class="num">272 ms</td><td class="num bad">ERROR</td><td class="num bad">ERROR</td><td class="num">—</td></tr>
+          <tr><th>东京</th><td class="num good">9 ms</td><td class="num good">4924 / 3372</td><td class="num good">3 ms</td><td class="num good">3000 / 3722</td></tr>
+          <tr><th>香港</th><td class="num">47 ms</td><td class="num good">2260 / 1672</td><td class="num">60 ms</td><td class="num good">865 / 1203</td></tr>
+          <tr><th>新加坡</th><td class="num">85 ms</td><td class="num">807 / 0</td><td class="num">72 ms</td><td class="num good">1066 / 805</td></tr>
+          <tr><th>悉尼</th><td class="num">101 ms</td><td class="num">128 / 531</td><td class="num">106 ms</td><td class="num">417 / 472</td></tr>
+          <tr><th>洛杉矶</th><td class="num">182 ms</td><td class="num">372 / 726</td><td class="num good">113 ms</td><td class="num good">547 / 522</td></tr>
+          <tr><th>纽约</th><td class="num">151 ms</td><td class="num">ERROR / 156</td><td class="num">152 ms</td><td class="num">ERROR / 18</td></tr>
+          <tr><th>法兰克福</th><td class="num">244 ms</td><td class="num">65 / 84</td><td class="num">231 ms</td><td class="num">67 / 95</td></tr>
+          <tr><th>伦敦</th><td class="num">265 ms</td><td class="num">90 / 430</td><td class="num">245 ms</td><td class="num">175 / 233</td></tr>
+          <tr><th>阿姆斯特丹</th><td class="num">234 ms</td><td class="num">394 / 599</td><td class="num">251 ms</td><td class="num">248 / 254</td></tr>
+          <tr><th>圣保罗</th><td class="num">272 ms</td><td class="num bad">ERROR</td><td class="num">271 ms</td><td class="num bad">ERROR</td></tr>
         </tbody>
       </table>
     </div>
