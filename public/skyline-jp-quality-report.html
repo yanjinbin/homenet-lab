@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Skyline Connect 日本精简 VPS I 型（AS216211 Cyberverse LLC · 东京）综合质量体检报告：IPQuality、NetQuality、HardwareQuality 实测，移动 CMI 去程 + SoftBank 接入 + 回程 CMNET 路由分析，以及到杭州移动的下行测速。">
-<title>Skyline 日本 VPS 综合质量体检报告 · IP / 网络 / 硬件</title>
+<meta name="description" content="Skyline Connect 日本精简 VPS I 型（AS216211 Cyberverse LLC · 东京）综合质量体检报告：NodeQuality、TcpQuality --all、IPQuality、NetQuality 双栈、HardwareQuality 全量实测，含三网绕美回程分析与杭州移动下行实测。">
+<title>Skyline 日本 VPS 综合质量体检报告 · IP / 网络 / TCP / 硬件</title>
 <style>
 :root{
   color-scheme: only dark;
@@ -107,6 +107,12 @@ tbody tr:hover th,tbody tr:hover td{background:#1d2230}
 .badge.purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.3)}
 .badge.gray{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
 
+.trace-box{background:#12151f;border:1px solid var(--border);border-radius:10px;padding:16px 18px;font-family:var(--mono);font-size:12px;line-height:1.75;color:#cbd5e1;overflow-x:auto;margin-bottom:16px}
+.trace-box .hop-hi{color:var(--green);font-weight:700}
+.trace-box .hop-warn{color:var(--amber);font-weight:700}
+.trace-box .hop-bad{color:var(--red);font-weight:700}
+.trace-box .hop-dim{color:var(--text3)}
+
 .quote-box{margin:16px 0;padding:15px 18px;border-left:4px solid var(--blue);background:rgba(79,142,247,.06);border-radius:0 8px 8px 0;color:var(--text2);font-size:13px;line-height:1.75}
 .quote-box strong{color:var(--text)}
 .quote-box.warn{border-left-color:var(--amber);background:rgba(245,166,35,.06)}
@@ -130,7 +136,6 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
 </style>
 </head>
 <body>
-<body>
 <nav>
   <a class="nav-home" href="/">← 首页</a>
   <div class="nav-title">skyline-jp <span>综合质量体检报告</span></div>
@@ -138,6 +143,7 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
     <a href="#overview">总览</a>
     <a href="#ip">IPQuality</a>
     <a href="#net">NetQuality</a>
+    <a href="#tcp">TcpQuality</a>
     <a href="#route">路由与测速</a>
     <a href="#hw">HardwareQuality</a>
     <a href="#advice">使用建议</a>
@@ -146,53 +152,56 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
 
 <div class="wrap">
   <header class="hero" id="overview">
-    <div class="eyebrow">VPS QUALITY BENCHMARK · 2026-12-21 CST</div>
+    <div class="eyebrow">VPS QUALITY BENCHMARK · 2026-12-27 CST UPDATED</div>
     <h1>Skyline 日本 VPS 综合质量体检报告</h1>
     <p>
-      对 <code>skyline-jp</code>（Skyline Connect 日本精简 VPS I 型 · 东京 · <code>AS216211 Cyberverse LLC</code> · KVM 1C / 929MB / 8G · Debian 13）执行
-      <strong>IPQuality</strong>、<strong>NetQuality</strong>、<strong>HardwareQuality</strong> 三套基准脚本，并补充 nexttrace 双向路由追踪与 iperf3 到杭州移动的下行实测。
+      对 <code>skyline-jp</code>（Skyline Connect 日本精简 VPS I 型 · 东京 · <code>AS216211 Cyberverse LLC</code> · KVM 1C / 929MB / 8G · Debian 13）完成
+      <strong>TcpQuality --all</strong>、<strong>NodeQuality</strong>（含双栈 <strong>IPQuality</strong>、<strong>NetQuality</strong>、<strong>HardwareQuality</strong> 与三网回程追踪）全量串行补测，并结合此前杭州移动双向路由与 iperf3 下行实测综合评估。
     </p>
 
     <div class="meta-bar">
-      <strong>实例指纹：</strong>IPv4 <code>212.135.215.175</code> · IPv6 <code>2a13:edc0:25:a9::a</code> · 主机 <code>vps-15455-456271.skylineconnect.io</code> · AMD EPYC 7R13（1C）· 929 MB RAM · 8 GB 盘 · 10000 Mbps 口 / 2048 GB 月流量<br>
+      <strong>实例指纹：</strong>IPv4 <code>212.135.215.175</code> · IPv6 <code>2a13:edc0:25:a9::a</code> · 主机 <code>vps-15455-456271.skylineconnect.io</code> · AMD EPYC 7R13（1C）· 929 MB RAM + 768 MB Swap · 8 GB 盘 · 10000 Mbps 口 / 2048 GB 月流量<br>
       <strong>订单信息：</strong>订单号 <code>B1797692711118</code> · 首购 · 月付 VPS · <code>$3.50/月</code> · 支付宝已支付 <code>2026-12-19 23:05:11</code> · 开始 <code>2026-12-19</code> · 到期 <code>2027-01-18</code><br>
-      <strong>测试时间与口径：</strong>2026-12-19 23:56 – 2026-12-21 22:24 CST（12-21 补测双栈 IPQuality 与 IPv6 NetQuality）；调优后 <code>bbr</code> + <code>fq</code>（<code>rmem/wmem max 16 MiB</code>），IPv4 优先（<code>/etc/gai.conf</code>）。
+      <strong>测试时间与口径：</strong>首次体检 2026-12-19 – 12-21 CST；<strong>2026-12-26 23:50 – 12-27 00:21 CST 串行补跑 TcpQuality --all 与 NodeQuality 全量双栈</strong>；系统已调优 <code>bbr</code> + <code>fq</code>（<code>rmem/wmem max 16 MiB</code>），IPv4 优先（<code>/etc/gai.conf</code>）。
       <div class="legend">
-        <span class="chip green">移动 CMI 优化 · 去程 CMI 东京</span>
-        <span class="chip blue">回程 CMNET（上海移动）</span>
-        <span class="chip amber">去程末段 SoftBank BBTEC 接入</span>
-        <span class="chip purple">HQ 18121 · Top 1.4%</span>
+        <span class="chip green">国际 Apple 2.24 Gbps · 0% 重传</span>
+        <span class="chip amber">去程 CMI 东京 · 回程绕美 HE</span>
+        <span class="chip blue">全国直连大包重传高 · 建议中转落地</span>
+        <span class="chip purple">HQ 18977 · Top 1.7%</span>
       </div>
     </div>
 
     <div class="report-links">
-      <a class="report-btn" href="https://Report.Check.Place/ip/3U8BH5OMT.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP</span>IPQuality 原报告 ↗</a>
-      <a class="report-btn" href="https://Report.Check.Place/net/3C8XIEM4S.svg" target="_blank" rel="noopener"><span class="tag-mini blue">NET v4</span>NetQuality 原报告 ↗</a>
-      <a class="report-btn" href="https://Report.Check.Place/hardware/3FXJN3DG2.svg" target="_blank" rel="noopener"><span class="tag-mini purple">HW</span>HardwareQuality 原报告 ↗</a>
-      <a class="report-btn" href="https://browser.geekbench.com/v5/cpu/24924852" target="_blank" rel="noopener"><span class="tag-mini purple">GB5</span>Geekbench 5 详情 ↗</a>
+      <a class="report-btn" href="https://nodequality.com/r/74YCH8KFfcBTIfRUfS9uJSqnxU5a8boP" target="_blank" rel="noopener"><span class="tag-mini green">NQ</span>NodeQuality 汇总 ↗</a>
+      <a class="report-btn" href="https://tcpquality.ibsgss.uk/r/vmaVJVxZoj" target="_blank" rel="noopener"><span class="tag-mini amber">TCP</span>TcpQuality --all ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/ip/3EJUWDN98.svg" target="_blank" rel="noopener"><span class="tag-mini green">IP</span>IPQuality 12-27 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/net/3W0511ZXW.svg" target="_blank" rel="noopener"><span class="tag-mini blue">NET v4</span>NetQuality v4 12-27 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/net/10320QPVF.svg" target="_blank" rel="noopener"><span class="tag-mini blue">NET v6</span>NetQuality v6 12-27 ↗</a>
+      <a class="report-btn" href="https://Report.Check.Place/hardware/3JEC3K8LK.svg" target="_blank" rel="noopener"><span class="tag-mini purple">HW</span>HardwareQuality 12-26 ↗</a>
+      <a class="report-btn" href="https://browser.geekbench.com/v5/cpu/24946106" target="_blank" rel="noopener"><span class="tag-mini purple">GB5</span>Geekbench 5 ↗</a>
     </div>
   </header>
 
   <div class="verdict">
-    <div class="verdict-card green">
+    <div class="verdict-card amber">
       <div class="verdict-label">线路定位</div>
-      <div class="verdict-value">移动 CMI 优化 · 移动快乐机</div>
-      <div class="verdict-desc">去程杭州移动 → 上海移动 CMNET → CMI 东京 → SoftBank BBTEC → Cyberverse；回程经上海移动 CMNET 进，不经 CMI，也不走软银。</div>
+      <div class="verdict-value">去程 CMI · 回程绕美 HE</div>
+      <div class="verdict-desc">去程杭州移动走 CMI 东京 + SoftBank 接入；但 NodeQuality 回程追踪实锤三网 IPv6 均由东京 BBIX 接 HE（<code>AS6939</code>）跨太平洋绕西雅图/洛杉矶再回国内，全国 RTT 155–218ms。</div>
+    </div>
+    <div class="verdict-card green">
+      <div class="verdict-label">国际带宽</div>
+      <div class="verdict-value">Apple 2.24 Gbps · 东京 4.3 Gbps</div>
+      <div class="verdict-desc">TcpQuality 国际单线程：Apple IPv4 <strong>2240.3 Mbps</strong> / IPv6 <strong>1927.2 Mbps</strong>（均 0.00% 重传）；NetQuality 东京收发 3.7–4.3 Gbps、香港 0.7–1.7 Gbps，国际出口极充裕。</div>
     </div>
     <div class="verdict-card blue">
-      <div class="verdict-label">国际带宽</div>
-      <div class="verdict-value">东京 3.3 Gbps / 香港 1.7 Gbps</div>
-      <div class="verdict-desc">NetQuality 国际互联接收：东京 3372 Mbps（9ms）、香港 1672 Mbps（47ms）、洛杉矶 726 Mbps、阿姆斯特丹 599 Mbps；本地 Speedtest 东京 695 Mbps 下行 / 438 Mbps 上行。</div>
-    </div>
-    <div class="verdict-card amber">
-      <div class="verdict-label">到杭州移动下行</div>
-      <div class="verdict-value">~50 Mbps（iperf3 实测）</div>
-      <div class="verdict-desc">iperf3 -R 从 Skyline 回到 r5c（杭州移动宽带）：单流/4/8 并发接收稳定约 46–51 Mbps；加大窗口至 16MB 仍无变化，瓶颈在回程绕上海 CMNET（RTT ~151ms），非 TCP 窗口。</div>
+      <div class="verdict-label">国内直连表现</div>
+      <div class="verdict-value">大包重传高 · 仅适合中转落地</div>
+      <div class="verdict-desc">TcpQuality IPv4 大包零重传仅 <strong>3/93</strong>，国内三网单线程重传 <strong>16%–40%</strong>、回程仅 <code>0.3–8.0 Mbps</code>；凌晨闲时到杭州移动 iperf3 约 50 Mbps，建议前置香港/亚洲线路中转。</div>
     </div>
     <div class="verdict-card purple">
-      <div class="verdict-label">IP 与硬件</div>
-      <div class="verdict-value">广播 IP · HQ 前 1.4%</div>
-      <div class="verdict-desc">MaxMind 注册地 GB / 使用地 JP，IP 类型识别为机房（4 库）；IPv4 解锁 TikTok/Disney+/Netflix/YouTube/Amazon/ChatGPT（原生 JP）。硬件 AMD EPYC 7R13 1C，GB5 单核 718，顺序盘速 2.4 GB/s。</div>
+      <div class="verdict-label">IP 解锁与硬件</div>
+      <div class="verdict-value">JP 原生全解锁 · HQ Top 1.7%</div>
+      <div class="verdict-desc">广播机房 IP（IP2L 99、Scamalytics/AbuseIPDB 全 0）；IPv4 解锁 YouTube/Netflix/Disney+/TikTok/Amazon/HBOMax/ChatGPT/Claude/Gemini/Grok 原生 JP。EPYC 7R13 1C，HQ 18977（Top 1.7%）。</div>
     </div>
   </div>
 
@@ -200,7 +209,7 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
   <section id="ip">
     <div class="section-head">
       <h2>一、IPQuality 体检（IP 质量与流媒体 / AI 解锁）</h2>
-      <span class="section-kicker">xykt/IPQuality · v2026-12-12 · 2026-12-21 复测 · <a href="https://Report.Check.Place/ip/3U8BH5OMT.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
+      <span class="section-kicker">xykt/IPQuality · v2026-12-25 · 2026-12-27 复测 · <a href="https://Report.Check.Place/ip/3EJUWDN98.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
     </div>
 
     <div class="card-grid">
@@ -211,43 +220,48 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
         <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">机房（IPinfo/ipregistry/ipapi/IP2L/AbuseIPDB 全部）</span></div>
         <div class="metric-row"><span class="metric-name">风险评分</span><span class="metric-val">IP2Location 99 高 / Scamalytics 0 / ipapi 0.00% / AbuseIPDB 0</span></div>
         <div class="metric-row"><span class="metric-name">风险因子</span><span class="metric-val">IP2L/ipregistry/IPWHOIS 标 VPN/代理 · 服务器 是</span></div>
-        <div class="metric-row"><span class="metric-name">黑名单库（423 有效）</span><span class="metric-val good">正常 402 · 已标记 21 · 黑名单 0</span></div>
+        <div class="metric-row"><span class="metric-name">黑名单库（423 有效）</span><span class="metric-val good">正常 412 · 已标记 11 · 黑名单 0</span></div>
         <div class="metric-row"><span class="metric-name">25 端口出站</span><span class="metric-val muted">占用（本地 25 端口在监听）</span></div>
       </div>
 
       <div class="panel-card">
-        <h3>IPv6 · <code>2a13:edc0:25:a9::a</code> <span class="badge green">广播 IP · 低风险</span></h3>
-        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS218737 · SP NETWORKING, LLC（RIPE /48）</span></div>
-        <div class="metric-row"><span class="metric-name">使用地 / 注册地</span><span class="metric-val">[JP] 东京 · [SG] 新加坡 · Asia/Tokyo</span></div>
-        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">机房（IPinfo / ipregistry）</span></div>
-        <div class="metric-row"><span class="metric-name">风险因子</span><span class="metric-val good">IPinfo / ipregistry / IPWHOIS 全标 JP · 代理/Tor/滥用 否</span></div>
-        <div class="metric-row"><span class="metric-name">IPv6 解锁</span><span class="metric-val good">Disney+ / Netflix / YouTube / ChatGPT / Gemini / Claude 均 [JP] 原生</span></div>
-        <div class="metric-row"><span class="metric-name">三网回程</span><span class="metric-val">全三网走 HE (AS6939) → 163 / 4837 / CMI（浙电信 149ms / 移动 164ms / 联通 186ms）</span></div>
+        <h3>IPv6 · <code>2a13:edc0:25:a9::a</code> <span class="badge amber">广播 IP</span></h3>
+        <div class="metric-row"><span class="metric-name">ASN / 组织</span><span class="metric-val">AS218737 · Sp Networking, LLC（RIPE /48）</span></div>
+        <div class="metric-row"><span class="metric-name">使用地 / 注册地</span><span class="metric-val">[JP] 日本 · [SG] 新加坡 · Asia/Singapore</span></div>
+        <div class="metric-row"><span class="metric-name">类型属性</span><span class="metric-val">机房（IPinfo/ipregistry/IP2L/AbuseIPDB）· 商业（ipapi）</span></div>
+        <div class="metric-row"><span class="metric-name">风险评分</span><span class="metric-val">IP2Location 99 高 / Scamalytics 0 / ipapi 0.00% / AbuseIPDB 0</span></div>
+        <div class="metric-row"><span class="metric-name">风险因子</span><span class="metric-val">7 库全标 JP · IP2L/ipregistry/IPWHOIS 标 VPN · 滥用/Tor 否</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 解锁</span><span class="metric-val good">YouTube / Netflix / HBOMax / ChatGPT / Claude / Gemini / Grok 原生 [JP]</span></div>
+        <div class="metric-row"><span class="metric-name">三网回程</span><span class="metric-val">全三网走 HE (AS6939) 绕美 → 163 / 4837 / CMI</span></div>
       </div>
     </div>
 
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-unlock">
       <table>
-        <caption id="cap-unlock">流媒体与 AI 服务解锁对照（IPv4 vs IPv6 · 2026-12-21 实测）</caption>
+        <caption id="cap-unlock">流媒体与 AI 服务解锁对照（IPv4 vs IPv6 · 2026-12-27 NodeQuality / IPQuality 实测）</caption>
         <thead>
           <tr><th>服务商</th><th>IPv4 状态</th><th>IPv4 地区 / 方式</th><th>IPv6 状态</th><th>IPv6 地区 / 方式</th></tr>
         </thead>
         <tbody>
-          <tr><th>Gemini</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>Claude</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
           <tr><th>ChatGPT</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Claude</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Gemini</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Grok</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>MetaAI</th><td><span class="badge red">中国区限制</span></td><td>[CN]</td><td><span class="badge red">中国区限制</span></td><td>[CN]</td></tr>
           <tr><th>YouTube</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
           <tr><th>Netflix</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>Disney+</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
-          <tr><th>TikTok</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge red">失败</span></td><td class="muted">—</td></tr>
-          <tr><th>Amazon Prime Video</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge red">屏蔽</span></td><td class="muted">—</td></tr>
-          <tr><th>Reddit</th><td><span class="badge amber">受约束</span></td><td>[JP] 原生</td><td><span class="badge amber">受约束</span></td><td>[JP] 原生</td></tr>
+          <tr><th>HBOMax</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge green">解锁</span></td><td>[JP] 原生</td></tr>
+          <tr><th>Disney+</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge red">屏蔽</span></td><td class="muted">—</td></tr>
+          <tr><th>TikTok</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge gray">无 IPv6</span></td><td class="muted">—</td></tr>
+          <tr><th>Amazon Prime Video</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge gray">无 IPv6</span></td><td class="muted">—</td></tr>
+          <tr><th>iQiyi</th><td><span class="badge green">解锁</span></td><td>[JP] 原生</td><td><span class="badge gray">无 IPv6</span></td><td class="muted">—</td></tr>
+          <tr><th>Reddit / Wikipedia</th><td><span class="badge amber">受约束 / 只读</span></td><td>[JP] 原生</td><td><span class="badge amber">屏蔽 / 解锁</span></td><td>[JP] 原生</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="quote-box warn">
-      <strong>IP 画像：</strong>AS216211 属于广播 IP（MaxMind 注册英国、使用日本），多个风险库标记为机房 + VPN/代理，IP2Location 风险分 99；社区黑名单 0。适合<strong>流媒体落地与轻量代理</strong>，对 AI 风控严格的场景（MetaAI、部分银行）需谨慎。
+      <strong>IP 画像：</strong>AS216211 / AS218737 均属于广播机房 IP，IP2Location 风险分 99 且多库标 VPN，但 Scamalytics / ipapi / AbuseIPDB 均为 0、423 黑名单库 0 黑名单；IPv4 对主流流媒体与 AI（YouTube / Netflix / Disney+ / HBOMax / TikTok / ChatGPT / Claude / Gemini / Grok）全部 <strong>[JP] 原生解锁</strong>，仅 MetaAI 识别为 CN。
     </div>
   </section>
 
@@ -255,7 +269,7 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
   <section id="net">
     <div class="section-head">
       <h2>二、NetQuality 网络质量（BGP · 三网延迟 · 国际互联）</h2>
-      <span class="section-kicker">xykt/NetQuality · v2026-12-12 · <a href="https://Report.Check.Place/net/3C8XIEM4S.svg" target="_blank" rel="noopener">原报告 ↗</a></span>
+      <span class="section-kicker">xykt/NetQuality · 2026-12-27 复测 · <a href="https://Report.Check.Place/net/3W0511ZXW.svg" target="_blank" rel="noopener">v4 原报告 ↗</a> · <a href="https://Report.Check.Place/net/10320QPVF.svg" target="_blank" rel="noopener">v6 原报告 ↗</a></span>
     </div>
 
     <div class="card-grid">
@@ -271,9 +285,9 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
 
       <div class="panel-card">
         <h3>双栈三网与回程摘要</h3>
-        <div class="metric-row"><span class="metric-name">IPv4 三网延迟</span><span class="metric-val">电信 ~154–200ms / 联通 ~188–230ms / 移动 ~149–200ms</span></div>
-        <div class="metric-row"><span class="metric-name">IPv6 三网回程</span><span class="metric-val">全三网 HE (AS6939) → 163 / 4837 / CMI（浙电信 149ms / 移动 164ms / 联通 186ms）</span></div>
-        <div class="metric-row"><span class="metric-name">IPv4 自测回程</span><span class="metric-val">上海移动 221.183.89.x → 杭州移动，~151ms</span></div>
+        <div class="metric-row"><span class="metric-name">IPv4 三网延迟</span><span class="metric-val">电信 ~158–199ms / 联通 ~193–218ms / 移动 ~163–206ms</span></div>
+        <div class="metric-row"><span class="metric-name">IPv6 三网回程</span><span class="metric-val bad">全三网东京 BBIX → HE (AS6939) 绕美西 → 163 / 4837 / CMI</span></div>
+        <div class="metric-row"><span class="metric-name">IPv4 杭州移动回程</span><span class="metric-val">经上海移动 AS9808 → 杭州移动，~151–157ms</span></div>
         <div class="metric-row"><span class="metric-name">IPv6 接入信息</span><span class="metric-val">AS218737 · 2 IX / 2 Upstream / 1 Peer</span></div>
         <div class="metric-row"><span class="metric-name">本地 Speedtest 东京</span><span class="metric-val good">下行 695 Mbps · 上行 438 Mbps · ping 1.25ms</span></div>
       </div>
@@ -281,31 +295,104 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
 
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-intl">
       <table>
-        <caption id="cap-intl">国际互联双栈实测（NetQuality v4 vs v6 · 单位 ms / Mbps）</caption>
+        <caption id="cap-intl">国际互联双栈实测（NetQuality v4 vs v6 · 12-27 复测 · 单位 ms / Mbps）</caption>
         <thead>
           <tr><th>目的地</th><th>IPv4 延迟</th><th>IPv4 发 / 收 (Mbps)</th><th>IPv6 延迟</th><th>IPv6 发 / 收 (Mbps)</th></tr>
         </thead>
         <tbody>
-          <tr><th>东京</th><td class="num good">9 ms</td><td class="num good">4924 / 3372</td><td class="num good">3 ms</td><td class="num good">3000 / 3722</td></tr>
-          <tr><th>香港</th><td class="num">47 ms</td><td class="num good">2260 / 1672</td><td class="num">60 ms</td><td class="num good">865 / 1203</td></tr>
-          <tr><th>新加坡</th><td class="num">85 ms</td><td class="num">807 / 0</td><td class="num">72 ms</td><td class="num good">1066 / 805</td></tr>
-          <tr><th>悉尼</th><td class="num">101 ms</td><td class="num">128 / 531</td><td class="num">106 ms</td><td class="num">417 / 472</td></tr>
-          <tr><th>洛杉矶</th><td class="num">182 ms</td><td class="num">372 / 726</td><td class="num good">113 ms</td><td class="num good">547 / 522</td></tr>
-          <tr><th>纽约</th><td class="num">151 ms</td><td class="num">ERROR / 156</td><td class="num">152 ms</td><td class="num">ERROR / 18</td></tr>
-          <tr><th>法兰克福</th><td class="num">244 ms</td><td class="num">65 / 84</td><td class="num">231 ms</td><td class="num">67 / 95</td></tr>
-          <tr><th>伦敦</th><td class="num">265 ms</td><td class="num">90 / 430</td><td class="num">245 ms</td><td class="num">175 / 233</td></tr>
-          <tr><th>阿姆斯特丹</th><td class="num">234 ms</td><td class="num">394 / 599</td><td class="num">251 ms</td><td class="num">248 / 254</td></tr>
-          <tr><th>圣保罗</th><td class="num">272 ms</td><td class="num bad">ERROR</td><td class="num">271 ms</td><td class="num bad">ERROR</td></tr>
+          <tr><th>东京</th><td class="num good">1 ms</td><td class="num good">4200 / 3757</td><td class="num good">1 ms</td><td class="num good">3980 / 4365</td></tr>
+          <tr><th>香港</th><td class="num good">47 ms</td><td class="num good">771 / 803</td><td class="num">51 ms</td><td class="num good">690 / 734</td></tr>
+          <tr><th>新加坡</th><td class="num">85 ms</td><td class="num">421 / 0</td><td class="num">72 ms</td><td class="num good">610 / 528</td></tr>
+          <tr><th>悉尼</th><td class="num">105 ms</td><td class="num">143 / 331</td><td class="num">101 ms</td><td class="num">203 / 353</td></tr>
+          <tr><th>洛杉矶</th><td class="num">181 ms</td><td class="num">121 / 197</td><td class="num good">112 ms</td><td class="num">325 / 351</td></tr>
+          <tr><th>纽约</th><td class="num">158 ms</td><td class="num bad">ERROR</td><td class="num">154 ms</td><td class="num">123 / ERROR</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- 3. 路由与测速 -->
+  <!-- 3. TcpQuality -->
+  <section id="tcp">
+    <div class="section-head">
+      <h2>三、TcpQuality --all 三网回程、常用站与单线程测速</h2>
+      <span class="section-kicker">93 PROBES · 2026-12-26 23:50 CST · <a href="https://tcpquality.ibsgss.uk/r/vmaVJVxZoj" target="_blank" rel="noopener">原报告 ↗</a></span>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-tq-route">
+      <table>
+        <caption id="cap-tq-route">全国三网代表省份回程与重传对照（TcpQuality --all · IPv4 小包 / IPv4 大包 / IPv6）</caption>
+        <thead>
+          <tr><th>省份</th><th>电信 (163) v4小 / v4大 / v6</th><th>联通 (4837) v4小 / v4大 / v6</th><th>移动 (CMI) v4小 / v4大 / v6</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>浙江</th><td class="num bad">158ms 32% / 163ms 12% / 175ms 16%</td><td class="num warn">207ms 4% / 215ms 8% / 193ms 0%</td><td class="num warn">163ms 8% / 162ms 4% / 173ms 24%</td></tr>
+          <tr><th>上海</th><td class="num bad">160ms 20% / 163ms 26% / 167ms 22%</td><td class="num warn">196ms 12% / 204ms 12% / 196ms 12%</td><td class="num warn">163ms 12% / 177ms 16% / 156ms 12%</td></tr>
+          <tr><th>北京</th><td class="num bad">174ms 16% / 181ms 24% / 185ms 16%</td><td class="num warn">193ms 4% / 190ms 8% / 179ms 4%</td><td class="num bad">165ms 8% / 168ms 40% / 180ms 22%</td></tr>
+          <tr><th>广东</th><td class="num warn">174ms 8% / 183ms 16% / 173ms 8%</td><td class="num warn">218ms 12% / 218ms 12% / 199ms 12%</td><td class="num warn">166ms 0% / 184ms 4% / 182ms 12%</td></tr>
+          <tr><th>重庆</th><td class="num bad">199ms 16% / 196ms 20% / 208ms 16%</td><td class="num warn">214ms 12% / 211ms 12% / 199ms 12%</td><td class="num bad">206ms 16% / 218ms 26% / 211ms 32%</td></tr>
+          <tr><th>全国 93 节点汇总</th><td colspan="3" class="num">IPv4 小包零丢包 15/93（1–20%: 64，&gt;20%: 14） · <strong>IPv4 大包零重传 3/93</strong>（1–20%: 54，&gt;20%: 36） · IPv6 零丢包 20/93（&gt;20%: 21） · CERNET v4 22/31 / v6 28/31</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-tq-speed">
+      <table>
+        <caption id="cap-tq-speed">单线程测速明细（TcpQuality --all · 2026-12-26 23:50 CST）</caption>
+        <thead>
+          <tr><th>方向 / 节点</th><th>回程/下载重传</th><th>回程/下载速度</th><th>去程/上传速度</th><th>延迟（下 / 上）</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>Apple IPv4（国际）</th><td class="num good">0.00%</td><td class="num good">2240.3 Mbps</td><td class="num good">629.0 Mbps</td><td class="num good">34 / 33 ms</td></tr>
+          <tr><th>Apple IPv6（国际）</th><td class="num good">0.00%</td><td class="num good">1927.2 Mbps</td><td class="num good">1038.0 Mbps</td><td class="num good">29 / 39 ms</td></tr>
+          <tr><th>北京电信（v4）</th><td class="num bad">24.61%</td><td class="num bad">8.0 Mbps</td><td class="num good">195.0 Mbps</td><td class="num">178 / 175 ms</td></tr>
+          <tr><th>广东移动（v4）</th><td class="num bad">23.00%</td><td class="num bad">5.9 Mbps</td><td class="num">17.8 Mbps</td><td class="num">180 / 453 ms</td></tr>
+          <tr><th>广东电信（v4）</th><td class="num bad">25.82%</td><td class="num bad">3.4 Mbps</td><td class="num bad">0.7 Mbps</td><td class="num">365 / 298 ms</td></tr>
+          <tr><th>广东联通（v4）</th><td class="num bad">17.51%</td><td class="num bad">1.4 Mbps</td><td class="num bad">0.9 Mbps</td><td class="num">237 / 234 ms</td></tr>
+          <tr><th>北京移动（v4）</th><td class="num bad">23.84%</td><td class="num bad">1.3 Mbps</td><td class="num bad">0.6 Mbps</td><td class="num">187 / 184 ms</td></tr>
+          <tr><th>北京联通（v4）</th><td class="num bad">16.36%</td><td class="num bad">1.0 Mbps</td><td class="num">121.0 Mbps</td><td class="num">422 / 213 ms</td></tr>
+          <tr><th>上海联通（v4）</th><td class="num bad">26.02%</td><td class="num bad">0.7 Mbps</td><td class="num bad">1.6 Mbps</td><td class="num">484 / 518 ms</td></tr>
+          <tr><th>上海电信（v4）</th><td class="num bad">27.67%</td><td class="num bad">0.4 Mbps</td><td class="num">61.4 Mbps</td><td class="num">413 / 446 ms</td></tr>
+          <tr><th>上海移动（v4）</th><td class="num bad">40.44%</td><td class="num bad">0.3 Mbps</td><td class="num bad">1.0 Mbps</td><td class="num">214 / 193 ms</td></tr>
+          <tr><th>重庆移动（v6）</th><td class="num bad">22.46%</td><td class="num bad">1.0 Mbps</td><td class="num">21.6 Mbps</td><td class="num">701 / 205 ms</td></tr>
+          <tr><th>深圳移动（v6）</th><td class="num bad">26.24%</td><td class="num bad">0.5 Mbps</td><td class="num">13.2 Mbps</td><td class="num">1217 / 184 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-tq-sites">
+      <table>
+        <caption id="cap-tq-sites">常用 AI / 开发 / 流媒体站点及 CDN 国际互联（TcpQuality --all 实测）</caption>
+        <thead>
+          <tr><th>服务</th><th>域名 / 目标</th><th>延迟</th><th>重传</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>jsDelivr / GitLab / YouTube API</th><td class="num">cdn.jsdelivr.net / gitlab.com / youtubei.googleapis.com</td><td class="num good">24.1 / 27.2 / 27.8 ms</td><td class="num good">3% / 0% / 0%</td></tr>
+          <tr><th>X / Discord / GitHub API / Notion</th><td class="num">x.com / gateway.discord.gg / api.github.com / api.notion.com</td><td class="num good">31.7 / 32.2 / 33.9 / 34.0 ms</td><td class="num good">0%</td></tr>
+          <tr><th>Cloudflare / Google / Steam</th><td class="num">dash.cloudflare.com / www.google.com / store.steampowered.com</td><td class="num good">35.7 / 38.8 / 38.4 ms</td><td class="num good">0%</td></tr>
+          <tr><th>AWS CloudFront / Akamai / OpenAI API</th><td class="num">d1.awsstatic.com / www.akamai.com / api.openai.com</td><td class="num">52.1 / 53.6 / 56.2 ms</td><td class="num good">3% / 0% / 0%</td></tr>
+          <tr><th>Telegram DC5（新加坡 · v6 / v4）</th><td class="num">2001:b28:f23f:f005::a / 149.154.171.5</td><td class="num">77.7 / 136.4 ms</td><td class="num good">0%</td></tr>
+          <tr><th>Netflix API / Telegram DC1–DC4</th><td class="num">api-global.netflix.com / 149.154.175.*</td><td class="num warn">169.0 / 162–264 ms</td><td class="num">0–7%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quote-box warn">
+      <strong>TcpQuality 核心结论：</strong>本机国际出口表现极强（Apple 单线程 1.9–2.2 Gbps 且 0% 重传，主流海外站 24–56ms）；但<strong>回国三网无论 IPv4 还是 IPv6 均存在严重绕美与高重传（16%–40%）</strong>，直连单线程回程仅 0.3–8.0 Mbps，绝不能作为国内直连拉流节点，必须配合香港/亚洲前置中转。
+    </div>
+  </section>
+
+  <!-- 4. 路由与测速 -->
   <section id="route">
     <div class="section-head">
-      <h2>三、路由追踪与回程测速（nexttrace · iperf3）</h2>
-      <span class="section-kicker">杭州移动宽带（r5c PPPoE）↔ Skyline 东京</span>
+      <h2>四、路由追踪与回程测速（Backroute Trace · nexttrace · iperf3）</h2>
+      <span class="section-kicker">杭州移动宽带（r5c PPPoE）↔ Skyline 东京 · 含 NodeQuality 回程实锤</span>
+    </div>
+
+    <div class="trace-box">
+      <div><strong>NodeQuality 2026-12-27 回程追踪（IPv6 全三网绕美国 HE.net 实锤）：</strong></div>
+      <div>上海移动：<code>AS216211 东京</code> → <span class="hop-warn">BBIX Tokyo → HE AS6939 (5ms)</span> → <span class="hop-bad">美国西雅图 he.net (86.8ms)</span> → <code>AS58453 CMI 西雅图 (100ms)</code> → <code>上海移动 AS9808 (144.8ms)</code></div>
+      <div>上海电信：<code>AS216211 东京</code> → <span class="hop-warn">BBIX Tokyo → HE AS6939 (7.3ms)</span> → <span class="hop-bad">美国洛杉矶 he.net (102.0ms)</span> → <code>AS4134 上海电信 (165.5ms)</code></div>
+      <div>上海联通：<code>AS216211 东京</code> → <span class="hop-warn">BBIX Tokyo → HE AS6939 (2.2ms)</span> → <span class="hop-bad">美国洛杉矶 he.net (104.2ms)</span> → <code>AS4837 北京 → 广州 → 江苏 (196.0ms)</code></div>
     </div>
 
     <div class="card-grid">
@@ -321,21 +408,21 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
       <div class="panel-card">
         <h3>回程 · Skyline → 杭州移动</h3>
         <div class="metric-row"><span class="metric-name">网关</span><span class="metric-val">82.40.42.1（AS216211，东京）</span></div>
+        <div class="metric-row"><span class="metric-name">跨洋绕美段</span><span class="metric-val bad">经 HE (AS6939) 绕西雅图/洛杉矶再入国内</span></div>
         <div class="metric-row"><span class="metric-name">回程骨干</span><span class="metric-val">上海移动 AS9808（221.183.89.33 / .69）~145–151ms</span></div>
         <div class="metric-row"><span class="metric-name">到达</span><span class="metric-val">杭州移动 AS56041（120.199.254.157）~151ms</span></div>
-        <div class="metric-row"><span class="metric-name">是否经过 CMI</span><span class="metric-val bad">否（CMI 只在去程）</span></div>
-        <div class="metric-row"><span class="metric-name">IPv6 去程</span><span class="metric-val">CMI 东京 → AS218737（SP Networking）~153ms</span></div>
+        <div class="metric-row"><span class="metric-name">是否直连东京 CMI</span><span class="metric-val bad">否（CMI 直连仅在去程，回程跨洋绕美）</span></div>
       </div>
     </div>
 
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-iperf">
       <table>
-        <caption id="cap-iperf">iperf3 -R（Skyline 接收 = 下行）→ r5c 杭州移动 IPv6</caption>
+        <caption id="cap-iperf">iperf3 -R（Skyline 接收 = 下行）→ r5c 杭州移动 IPv6（凌晨闲时实测）</caption>
         <thead>
           <tr><th>模式</th><th>sender（r5c 发）</th><th>receiver（Skyline 收）</th><th>说明</th></tr>
         </thead>
         <tbody>
-          <tr><th>单流 默认窗口 6s</th><td class="num">72 Mbps</td><td class="num warn">46 Mbps</td><td>0 重传</td></tr>
+          <tr><th>单流 默认窗口 6s</th><td class="num">72 Mbps</td><td class="num warn">46 Mbps</td><td>0 重传（闲时）</td></tr>
           <tr><th>4 并发 8s</th><td class="num">71 Mbps</td><td class="num warn">50 Mbps</td><td>SUM</td></tr>
           <tr><th>单流 -w 8M</th><td class="num">59 Mbps</td><td class="num warn">48 Mbps</td><td>大窗口无提升</td></tr>
           <tr><th>8 并发 -w 4M</th><td class="num">109 Mbps</td><td class="num warn">51 Mbps</td><td>SUM</td></tr>
@@ -346,15 +433,15 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
     </div>
 
     <div class="quote-box">
-      <strong>结论：</strong>加大窗口与并发后 receiver 仍稳定在约 <strong>50 Mbps</strong>，瓶颈不在 TCP 窗口，而在 Skyline → 上海移动 CMNET → 杭州移动 的回程路径（RTT ~151ms）。Skyline 本机已调到 <code>bbr</code> + <code>fq</code>，进一步优化空间有限。
+      <strong>结论：</strong>即使凌晨闲时无丢包，受限于回程跨洋绕美（RTT ~151ms），到杭州移动仍被锁在约 <strong>50 Mbps</strong>；而晚间/日间拥塞时段（如 12-26 23:50 TcpQuality 实测）回程重传飙升至 <strong>16%–40%</strong>，单线程直接跌至 <strong>0.3–8 Mbps</strong>。瓶颈完全在回程绕路，本机 <code>bbr</code> + <code>fq</code> 无法突破。
     </div>
   </section>
 
-  <!-- 4. HardwareQuality -->
+  <!-- 5. HardwareQuality -->
   <section id="hw">
     <div class="section-head">
-      <h2>四、HardwareQuality 硬件与基准测评</h2>
-      <span class="section-kicker">xykt/HardwareQuality · <a href="https://Report.Check.Place/hardware/3FXJN3DG2.svg" target="_blank" rel="noopener">原报告 ↗</a> · <a href="https://browser.geekbench.com/v5/cpu/24924852" target="_blank" rel="noopener">GB5 ↗</a></span>
+      <h2>五、HardwareQuality 硬件与基准测评</h2>
+      <span class="section-kicker">xykt/HardwareQuality · 2026-12-26 复测 · <a href="https://Report.Check.Place/hardware/3JEC3K8LK.svg" target="_blank" rel="noopener">原报告 ↗</a> · <a href="https://browser.geekbench.com/v5/cpu/24946106" target="_blank" rel="noopener">GB5 ↗</a></span>
     </div>
 
     <div class="card-grid">
@@ -363,70 +450,69 @@ footer{padding:36px 0 12px;border-top:1px solid var(--border);text-align:center;
         <div class="metric-row"><span class="metric-name">虚拟化 / 架构</span><span class="metric-val">KVM · x86_64</span></div>
         <div class="metric-row"><span class="metric-name">CPU 型号</span><span class="metric-val">AMD EPYC 7R13 48-Core（1C1T @ 2.65GHz）</span></div>
         <div class="metric-row"><span class="metric-name">指令集</span><span class="metric-val good">AES-NI ✔ · AVX2 ✔ · BMI1/2 ✔</span></div>
-        <div class="metric-row"><span class="metric-name">Sysbench CPU 单线程</span><span class="metric-val good">3168.17</span></div>
-        <div class="metric-row"><span class="metric-name">Geekbench 5</span><span class="metric-val">单核 718 / 多核 696</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench CPU 单线程</span><span class="metric-val good">3131.26（首测 3168.17）</span></div>
+        <div class="metric-row"><span class="metric-name">Geekbench 5</span><span class="metric-val">单核 644 / 多核 721（首测 718 / 696）</span></div>
       </div>
 
       <div class="panel-card">
         <h3>内存与 HQ 综合评分</h3>
-        <div class="metric-row"><span class="metric-name">内存容量</span><span class="metric-val">929 MB（已用 293 MB / 31%）</span></div>
+        <div class="metric-row"><span class="metric-name">内存 / Swap</span><span class="metric-val">929 MB RAM · 768 MB Swap</span></div>
         <div class="metric-row"><span class="metric-name">超开指标</span><span class="metric-val">气球回收 ✔ · KSM 复用 ✘</span></div>
-        <div class="metric-row"><span class="metric-name">Sysbench 内存</span><span class="metric-val good">读 31.9 GB/s · 写 17.0 GB/s · 198ns</span></div>
-        <div class="metric-row"><span class="metric-name">硬盘容量</span><span class="metric-val">7.9 GB（已用 1.5 GB / 18%）</span></div>
-        <div class="metric-row"><span class="metric-name">HQ 加权总分</span><span class="metric-val good">18121（前 1.4%：CPU 10087 / 内存 6756 / 盘 1278）</span></div>
+        <div class="metric-row"><span class="metric-name">Sysbench 内存</span><span class="metric-val good">读 39.4 GB/s · 写 20.6 GB/s · 189ns</span></div>
+        <div class="metric-row"><span class="metric-name">硬盘容量</span><span class="metric-val">7.8 GB（已用 2.1 GB / 28%）</span></div>
+        <div class="metric-row"><span class="metric-name">HQ 加权总分</span><span class="metric-val good">18977（前 1.7%：CPU 10087 / 内存 7648 / 盘 1242）</span></div>
       </div>
     </div>
 
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-fio">
       <table>
-        <caption id="cap-fio">Fio 硬盘性能实测（vda3）</caption>
+        <caption id="cap-fio">Fio 硬盘性能实测（vda3 · 2026-12-26 复测）</caption>
         <thead>
           <tr><th>测试项</th><th>RND4K / Q1</th><th>RND4K / Q32</th><th>SEQ1M / Q1</th><th>SEQ1M / Q8</th></tr>
         </thead>
         <tbody>
-          <tr><th>读取</th><td class="num">9.37 MB/s (2.4k IOPS)</td><td class="num">267 MB/s (68k IOPS)</td><td class="num">482 MB/s (481)</td><td class="num good">2490 MB/s (2.5k)</td></tr>
-          <tr><th>写入</th><td class="num">6.04 MB/s (1.5k IOPS)</td><td class="num">152 MB/s (39k IOPS)</td><td class="num">360 MB/s (360)</td><td class="num good">2429 MB/s (2.4k)</td></tr>
+          <tr><th>读取</th><td class="num">8.15 MB/s (2.1k IOPS)</td><td class="num">257 MB/s (66k IOPS)</td><td class="num">511 MB/s (511)</td><td class="num good">2248 MB/s (2.2k)</td></tr>
+          <tr><th>写入</th><td class="num">6.20 MB/s (1.6k IOPS)</td><td class="num">152 MB/s (39k IOPS)</td><td class="num">340 MB/s (340)</td><td class="num good">2286 MB/s (2.3k)</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- 5. Usage Advice -->
+  <!-- 6. Usage Advice -->
   <section id="advice">
     <div class="section-head">
-      <h2>五、定位结论与使用建议</h2>
+      <h2>六、定位结论与使用建议</h2>
       <span class="section-kicker">ROUTING &amp; ROLE RECOMMENDATION</span>
     </div>
 
     <div class="rec-grid">
       <div class="rec-box green">
-        <h3>推荐定位：移动用户的流媒体 / 轻量落地机</h3>
+        <h3>推荐定位：中转前置后的日本流媒体 / AI 落地机</h3>
         <ul>
-          <li><strong>移动宽带友好</strong>：去程 CMI 东京 + SoftBank 接入，杭州移动到 Skyline 41ms（CMI 东京）；IPv4/IPv6 双栈可用。</li>
-          <li><strong>流媒体/AI 解锁完整</strong>：YouTube、Netflix、Disney+、TikTok、Amazon、ChatGPT 均为 JP 原生。</li>
-          <li><strong>国际带宽充裕</strong>：东京 3.3 Gbps、香港 1.7 Gbps，本地测速近 700 Mbps，适合做落地出口。</li>
+          <li><strong>国际出口极强</strong>：Apple 单线程 2.24 Gbps（0% 重传），东京本地 4 Gbps 级、对香港延迟仅 47–51ms，极适合挂载香港 CMIN2 / 专线前置做链式落地。</li>
+          <li><strong>流媒体 / AI 解锁完整</strong>：IPv4 对 YouTube、Netflix、Disney+、HBOMax、TikTok、Amazon、ChatGPT、Claude、Gemini、Grok 全部 JP 原生解锁。</li>
+          <li><strong>硬件素质越级</strong>：$3.50/月给到 EPYC 7R13 + 2.2 GB/s 磁盘（HQ 前 1.7%）+ 10G 口 / 2 TB 流量，性价比突出。</li>
         </ul>
       </div>
 
       <div class="rec-box amber">
         <h3>避坑与注意事项</h3>
         <ul>
-          <li><strong>回程不是 CMI / 软银</strong>：回程经上海移动 CMNET，到杭州移动 ~151ms，实测下行约 50 Mbps；大流量或高并发下载建议搭配前置中转。</li>
-          <li><strong>电信不友好</strong>：NetQuality 各省三网延迟中电信普遍 160–200ms，且社区反馈电信基本不可用。</li>
-          <li><strong>机房 IP 风险</strong>：IP2Location 风险 99、多库标 VPN/代理；MetaAI 等风控严的服务可能受限。</li>
-          <li><strong>资源较小</strong>：1C / 929MB / 8GB，只适合轻量代理与流媒体解锁，不跑重负载。</li>
+          <li><strong>不要用于国内直连拉流</strong>：NodeQuality 与 TcpQuality 实锤三网回程经 HE.net 跨洋绕美，晚高峰单线程重传 16%–40%、回程仅 0.3–8 Mbps；需要直连日本优先选双向软银+CMI 的 <code>vps.taxi 东京</code>。</li>
+          <li><strong>机房 IP 风险</strong>：IP2Location 风险 99、多库标 VPN，MetaAI 识别为 CN；对高风控业务需谨慎。</li>
+          <li><strong>资源较小</strong>：1C / 929MB / 8GB，只适合轻量代理与流媒体落地，不跑重负载。</li>
         </ul>
       </div>
     </div>
 
     <div class="quote-box">
-      <strong>一句话总结：</strong><code>skyline-jp</code> 是一台<strong>移动 CMI 优化的日本东京落地机</strong>（去程 CMI + SoftBank 接入，回程 CMNET 绕上海，RTT ~151ms），国际带宽充裕、流媒体/JP AI 解锁完整，适合移动用户的流媒体与轻量代理；回程到杭州移动约 50 Mbps，不适合大流量直连。
+      <strong>一句话总结：</strong><code>skyline-jp</code> 是一台<strong>硬件强、国际口大（2.24 Gbps）、JP 原生解锁全，但回国三网经 HE 绕美高重传</strong>的东京高性价比落地机——<strong>不适合国内直连</strong>，挂香港 CMIN2/亚洲前置中转后即可满血发挥日本流媒体与 AI 解锁优势。
     </div>
   </section>
 
   <footer>
-    <p>Skyline 日本 VPS 综合质量体检报告 · 实测数据采集于 2026-12-19 ~ 2026-12-20 CST · HomeNet Lab</p>
-    <p><a href="./vps-taxi-quality-report.html">对照阅读：vps.taxi 洛杉矶 Premium 综合质量体检报告 →</a> · <a href="./bage-hk-quality-report.html">bage-hk 综合质量体检报告 →</a></p>
+    <p>Skyline 日本 VPS 综合质量体检报告 · 实测数据采集于 2026-12-19 ~ 2026-12-27 CST（含 TcpQuality --all 与 NodeQuality 全量复测） · HomeNet Lab</p>
+    <p><a href="./vps-taxi-jp-quality-report.html">对照阅读：vps.taxi 东京 SoftBank 报告 →</a> · <a href="./vps-taxi-quality-report.html">vps.taxi 洛杉矶 Premium 报告 →</a> · <a href="./bage-hk-quality-report.html">bage-hk 报告 →</a></p>
   </footer>
 </div>
 </body>

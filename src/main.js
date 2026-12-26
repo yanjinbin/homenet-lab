@@ -54,8 +54,8 @@ const docs = [
   },
   {
     title: 'Skyline 日本 VPS 综合质量体检报告',
-    subtitle: 'IPQuality · NetQuality · HardwareQuality · 路由与回程测速',
-    desc: 'AS216211 Cyberverse 东京精简 VPS I 型实测：移动 CMI 去程（CMI 东京 + SoftBank 接入）、回程经上海移动 CMNET ~151ms，国际带宽 3.3 Gbps，流媒体/AI JP 原生解锁，HQ 18121（Top 1.4%）',
+    subtitle: 'NodeQuality · TcpQuality --all · IPQuality · NetQuality 双栈 · HardwareQuality',
+    desc: 'AS216211 Cyberverse 东京精简 VPS I 型全量补测：国际 Apple 单线程 2.24 Gbps（0% 重传）、流媒体/AI 全 JP 原生解锁、HQ 18977（Top 1.7%）；但三网回程经 HE 跨洋绕美、晚间大包重传 16%–40%，适合中转前置后的日本落地',
     href: '/skyline-jp-quality-report.html',
     tag: '实测',
     tagColor: '#3dd68c',
